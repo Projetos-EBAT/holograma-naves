@@ -31,7 +31,7 @@ const MODEL_URL = 'model/vosk-model-small-pt-0.3.tar.gz';
 const pad = n => String(n).padStart(2, '0');
 const clipIda   = n => `nave-${pad(n)}`;      // mapa -> estação
 const clipVolta = n => `nave-${pad(n)}-v`;    // estação -> mapa
-const src = clip => `videos/${clip}.mp4`;     // 'iniciar' = início -> mapa
+const src = clip => `videos/${clip}.mp4`;     // também: iniciar, iniciar-v, mapa
 
 /* ---------- Números por extenso ---------- */
 const UNID = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove',
@@ -46,6 +46,9 @@ function extenso(n) {
 const COMANDOS = new Map();
 COMANDOS.set('mapa', 'mapa');
 COMANDOS.set('nave mapa', 'mapa');
+COMANDOS.set('iniciar', 'inicio');
+COMANDOS.set('iniciar zero', 'inicio');
+COMANDOS.set('nave zero', 'inicio');
 for (let n = 1; n <= TOTAL_NAVES; n++) {
   COMANDOS.set('nave ' + extenso(n), n);
   if (n === 14) COMANDOS.set('nave quatorze', n);
@@ -98,15 +101,23 @@ async function tocar(clip) {
 
 /* Quais clipes tocar para ir do estado atual ao destino */
 function plano(destino) {
-  if (estado === 'inicio') return destino === 'mapa' ? ['iniciar'] : [];
   if (estado === destino) return [];
+  // Da tela inicial só se vai para o mapa: globo -> mapa, e o vídeo do mapa roda
+  if (estado === 'inicio') return destino === 'mapa' ? ['iniciar', 'mapa'] : [];
+
   const seq = [];
   if (typeof estado === 'number') seq.push(clipVolta(estado));   // sai da estação atual
-  if (destino !== 'mapa') seq.push(clipIda(destino));            // entra na nova estação
+
+  if (destino === 'inicio') seq.push('iniciar-v');               // volta ao globo
+  else if (destino === 'mapa') seq.push('mapa');                 // vídeo do mapa, depois fica estático
+  else seq.push(clipIda(destino));                               // entra na nova estação
   return seq;
 }
-const estadoDoClip = clip =>
-  (clip === 'iniciar' || clip.endsWith('-v')) ? 'mapa' : Number(clip.slice(5));
+function estadoDoClip(clip) {
+  if (clip === 'iniciar-v') return 'inicio';
+  if (clip === 'iniciar' || clip === 'mapa' || clip.endsWith('-v')) return 'mapa';
+  return Number(clip.slice(5));                                  // 'nave-02' -> 2
+}
 
 async function ir(destino) {
   if (busy) return;                       // comandos durante a animação são ignorados

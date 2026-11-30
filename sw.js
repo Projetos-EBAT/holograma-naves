@@ -8,17 +8,22 @@ const CORE = [
 ];
 
 const pad = n => String(n).padStart(2, '0');
-const VIDEOS = ['iniciar'];
+const VIDEOS = ['iniciar', 'iniciar-v', 'mapa'];
 for (let n = 1; n <= TOTAL_NAVES; n++) VIDEOS.push(`nave-${pad(n)}`, `nave-${pad(n)}-v`);
-const VIDEO_URLS = VIDEOS.map(n => `videos/${n}.mp4`);   // 1 + 32*2 = 65 vídeos
+const VIDEO_URLS = VIDEOS.map(n => `videos/${n}.mp4`);   // 3 + TOTAL_NAVES*2 vídeos
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE);
+    const faltando = [];
     for (const url of VIDEO_URLS) {      // um por vez, para não estourar memória/rede
-      if (!(await cache.match(url))) await cache.add(url);
+      try {
+        if (!(await cache.match(url))) await cache.add(url);
+      } catch (_) { faltando.push(url); }
     }
+    // um vídeo ausente não impede a instalação, mas fica registrado no console
+    if (faltando.length) console.error('[sw] vídeos não encontrados:', faltando);
     await self.skipWaiting();
   })());
 });
