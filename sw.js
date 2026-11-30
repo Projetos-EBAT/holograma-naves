@@ -1,19 +1,22 @@
-const CACHE = 'naves-v1';
+const CACHE = 'naves-v2';
+const TOTAL_NAVES = 32;                 // deve ser igual ao do index.html
 
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
   'lib/vosk.js', 'model/vosk-model-small-pt-0.3.tar.gz',
   'icons/icon-192.png', 'icons/icon-512.png'
 ];
-const VIDEOS = ['inicio', 'mapa', 'transicao',
-  ...Array.from({ length: 33 }, (_, i) => 'nave-' + String(i + 1).padStart(2, '0'))
-].map(n => `videos/${n}.mp4`);
+
+const pad = n => String(n).padStart(2, '0');
+const VIDEOS = ['iniciar'];
+for (let n = 1; n <= TOTAL_NAVES; n++) VIDEOS.push(`nave-${pad(n)}`, `nave-${pad(n)}-v`);
+const VIDEO_URLS = VIDEOS.map(n => `videos/${n}.mp4`);   // 1 + 32*2 = 65 vídeos
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE);
-    for (const url of VIDEOS) {          // um por vez, para não estourar memória/rede
+    for (const url of VIDEO_URLS) {      // um por vez, para não estourar memória/rede
       if (!(await cache.match(url))) await cache.add(url);
     }
     await self.skipWaiting();
