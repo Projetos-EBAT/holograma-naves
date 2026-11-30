@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Naves do Conhecimento</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain;
+          background: #000; opacity: 0; pointer-events: none; }
+  video.on { opacity: 1; }
+  #t { z-index: 3; }
+  #start { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center;
+           justify-content: center; background: #000; color: #fff; font: 20px system-ui;
+           cursor: pointer; text-align: center; }
+</style>
+</head>
+<body>
+<video id="a" playsinline preload="auto"></video>
+<video id="b" playsinline preload="auto"></video>
+<video id="t" playsinline preload="auto" src="videos/transicao.mp4"></video>
+<div id="start">Toque para iniciar</div>
+
+<script src="lib/vosk.js"></script>
+<script>
+/* ---------- Configuração ---------- */
+const TOTAL_NAVES = 33;
+const MODEL_URL = 'model/vosk-model-small-pt-0.3.tar.gz';
+
+/* ---------- Números por extenso (1–33) ---------- */
+const UNID = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove',
+  'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+function extenso(n) {
+  if (n < 20) return UNID[n];
+  const dez = n < 30 ? 'vinte' : 'trinta';
+  return n % 10 ? `${dez} e ${UNID[n % 10]}` : dez;
+}
+
+/* frase reconhecida -> chave da página */
+const COMANDOS = new Map();
+COMANDOS.set('mapa', 'mapa');
+COMANDOS.set('nave mapa', 'mapa');
+for (let n = 1; n <= TOTAL_NAVES; n++) {
+  const key = 'nave-' + String(n).padStart(2, '0');
+  COMANDOS.set('nave ' + extenso(n), key);
+  if (n === 14) COMANDOS.set('nave quatorze', key);
+  if (n === 16) COMANDOS.set('nave dezasseis', key);
+  if (n === 17) COMANDOS.set('nave dezassete', key);
+  if (n === 19) COMANDOS.set('nave dezanove', key);
+}
+const GRAMMAR = [...COMANDOS.keys(), '[unk]'];
+
+/* ---------- Player: 2 camadas de página + 1 de transição ---------- */
+const $ = id => document.getElementById(id);
+const layers = [$('a'), $('b')];
+const T = $('t');
+let front = 0, current = 'inicio', busy = false;
+const src = key => `videos/${key}.mp4`;
+
+const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: true }));
+const ready = async el => { if (el.readyState < 3) await once(el, 'canplaythrough'); };
+
+async function init() {
+  const v = layers[front];
+  v.src = src('inicio');
+  v.load();
+  await ready(v);
+  v.currentTime = 0;          // "início" fica parado no primeiro frame
+  v.classList.add('on');
+  T.load();
+}
+
+async function go(key) {
+  if (busy || key === current) return;
+  busy = true;
+  try {
+    const back = layers[1 - front];
+    back.src = src(key);
+    back.load();
+    await Promise.all([ready(back), ready(T)]);
+    back.currentTime = 0;
+
+    T.currentTime = 0;
+    T.classList.add('on');
+    await T.play();
+    await once(T, 'ended');
+
+    // troca: página nova aparece e toca; transição some
+    back.classList.add('on');
+    layers[front].classList.remove('on');
+    layers[front].removeAttribute('src');
+    layers[front].load();
+    front = 1 - front;
+    current = key;
+    await back.play();
+    T.classList.remove('on');
+    T.currentTime = 0;
+    // ao terminar, o <video> permanece no último frame (estático)
+  } catch (e) {
+    console.error('Falha na transição', e);
+  } finally {
+    busy = false;
+  }
+}
+
+/* ---------- Voz (Vosk, 100% offline) ---------- */
+function onTexto(texto) {
+  texto = (texto || '').trim();
+  if (!texto || texto === '[unk]') return;
+  const key = COMANDOS.get(texto);
+  console.log('ouvi:', texto, '->', key || 'ignorado');
+  if (key) go(key);
+}
+window.goto = t => onTexto(t);   // teste pelo console: goto('nave dois')
+
+async function iniciarVoz() {
+  const model = await Vosk.createModel(MODEL_URL);
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+  });
+  const ac = new AudioContext();
+  const rec = new model.KaldiRecognizer(ac.sampleRate, JSON.stringify(GRAMMAR));
+  rec.on('result', m => onTexto(m.result && m.result.text));
+  const mic = ac.createMediaStreamSource(stream);
+  const node = ac.createScriptProcessor(4096, 1, 1);
+  node.onaudioprocess = e => { try { rec.acceptWaveform(e.inputBuffer); } catch (_) {} };
+  mic.connect(node);
+  node.connect(ac.destination);   // saída fica muda; necessário para o node rodar
+}
+
+/* ---------- Boot ---------- */
+async function boot() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  await init();
+}
+boot();
+
+$('start').addEventListener('click', async () => {
+  $('start').remove();
+  try { await document.documentElement.requestFullscreen(); } catch (_) {}
+  try { await navigator.wakeLock.request('screen'); } catch (_) {}
+  // desbloqueia reprodução com som nos elementos de vídeo
+  for (const v of [...layers, T]) { try { await v.play(); v.pause(); v.currentTime = 0; } catch (_) {} }
+  iniciarVoz().catch(e => console.error('Voz falhou', e));
+}, { once: true });
+</script>
+</body>
+</html>
