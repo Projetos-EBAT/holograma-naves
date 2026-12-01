@@ -24,13 +24,17 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 ### 2. No dia a dia
 - Abra o app pelo ícone. Se aparecer a tela preta com o anel azul, toque em qualquer lugar dela: o navegador exige
   um toque para liberar o som.
-- Deite o celular sob a placa refletora e fale os comandos.
+- Coloque o celular **de tela para baixo** no topo da caixa, com o acetato inclinado a 45° por baixo dele, e fale
+  os comandos. A tela fica travada deitada (não gira sozinha) e a imagem já sai espelhada para o reflexo ler certo.
+- Posição: o **topo da imagem** (o lado de cima do vídeo) fica virado para o **fundo** da caixa, longe de quem assiste.
+  Se o holograma aparecer de cabeça para baixo, troque `HOLOGRAMA.ESPELHAR` para `'vertical'` no `config.js`;
+  se aparecer com os textos ao contrário, use `'horizontal'` (o padrão).
 
 ### 3. Comandos de voz
 
 **Como falar**
 - Fale **"nave"** e depois o **número por extenso**, num tom normal, perto do celular. Exemplo: *"nave cinco"*.
-- Fale **um comando por vez** e espere a animação terminar. Comandos ditos durante a transição são ignorados.
+- Fale **um comando por vez** e espere a animação terminar. Se falar durante a animação, o app guarda o último comando e executa quando ela terminar.
 - Não precisa tocar em nada: o microfone fica sempre ouvindo. Quando alguém fala, a música abaixa sozinha para não atrapalhar.
 - O app só entende as frases da lista abaixo. Qualquer outra conversa perto do celular é ignorada.
 - Todos os comandos funcionam de qualquer tela: no planeta, no mapa ou dentro de outra nave.
@@ -152,7 +156,7 @@ renomear-videos.sh      renomeia vídeos novos para o padrão nave-NN.mp4
 | Bordas escuras mais fortes ou mais finas | `HOLOGRAMA.VINHETA.INTENSIDADE` e `RAIO_LIVRE` |
 | Mais ou menos partículas na margem | `HOLOGRAMA.MARGEM.QUANTIDADE` |
 | Volume da música | `TRILHA.VOLUME` e `TRILHA.VOLUME_DURANTE_FALA` |
-| Voz mais ou menos exigente | `VOZ.VOSK_CONF_MIN` (0.6 = padrão) |
+| Voz mais ou menos exigente | `VOZ.VOSK_CONF_MIN` (0.45 = padrão; maior = mais exigente) |
 
 **Sempre que mudar algum arquivo do app**, aumente `CACHE_VERSOES.APP` (ex.: `naves-app-v6` → `naves-app-v7`) para o
 celular buscar a versão nova. Ao trocar a trilha, aumente `CACHE_VERSOES.MODELOS`. Ao trocar vídeos, aumente

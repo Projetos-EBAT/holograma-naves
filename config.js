@@ -26,7 +26,8 @@
     VOZ: {
       MODELO_VOSK: 'model/vosk-model-small-pt-0.3.tar.gz',
       TAXA_AMOSTRAGEM: 16000,
-      VOSK_CONF_MIN: 0.6,                  // provisório: calibrar no aparelho (T09)
+      VOSK_CONF_MIN: 0.45,                 // confiança mínima por palavra (sem contar o "e"); 0.6 descartava comandos certos
+      VOSK_JUNTAR_MS: 1500,                // junta um comando que o Vosk entregou em dois pedaços
       VOSK_BLOCO: 2048,                    // amostras por envio ao Vosk (128 ms a 16 kHz)
       VAD: {
         ATIVO: true,                       // detector de fala (Silero VAD): abaixa a trilha quando alguém fala
@@ -55,7 +56,9 @@
     /* ---- Holograma (celular deitado sobre a placa refletora) ---- */
     HOLOGRAMA: {
       ESCALA: 0.72,                        // tamanho do vídeo em relação à tela (o resto é margem escura)
-      ESPELHAR: 'nenhum',                  // 'horizontal' | 'vertical' | 'nenhum' — reflexo numa placa inverte a imagem
+      ESPELHAR: 'horizontal',              // 'horizontal' | 'vertical' | 'nenhum' — o acetato inverte a imagem.
+                                           // Caixa com celular de tela para baixo no teto e acetato a 45°: 'horizontal' com o
+                                           // topo da imagem virado para o FUNDO da caixa; se ela aparecer de cabeça para baixo, 'vertical'
       GIRAR: 0,                            // 0 | 90 | 180 | 270 graus, conforme a posição do celular na estrutura
       BORDA_SUAVE: 0.07,                   // quanto da borda do vídeo some em degradê (0 = borda reta)
       FILTRO_VIDEO: 'contrast(1.12) saturate(1.15)', // CSS filter: mais contraste ajuda o "flutuar" na placa
@@ -91,12 +94,13 @@
 
     /* ---- PWA / quiosque ---- */
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v17',
+      APP: 'naves-app-v20',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v1',
     },
     QUIOSQUE: {
       WATCHDOG_INTERVALO_MS: 10000,
+      ORIENTACAO: 'landscape-primary',     // tela travada deitada (o celular fica de tela para baixo na caixa); null = livre
       RECARGA_HORA: null,                  // ex.: 4 = recarga diária às 4h (só em iniciar/mapa). Desligado: após recarregar, o Chrome exige um toque para liberar som e microfone
     },
   };

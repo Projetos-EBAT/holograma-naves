@@ -43,7 +43,7 @@ A pasta `tests/` pode ir para o GitHub; ela não entra no cache do app.
 | "nave um" … "nave trinta e dois" | do mapa: as bordas do mapa esmaecem até a nave aparecer (sem partículas). Numa nave: partículas saindo → retorno da nave se formando → nova nave |
 | "nave noventa e nove" | volta ao início. Do mapa: `iniciar-v.mp4` direto (sem partículas) → fade → `iniciar.mp4`. De uma nave: partículas saindo → `nave-NN-v` se formando → `iniciar-v.mp4` → fade → `iniciar.mp4` |
 
-Durante uma animação os comandos são ignorados. 
+Um comando dito durante uma animação fica guardado e roda quando ela termina (vale só o último). 
 
 ## 4. Testes pelo console
 No PC: F12 → Console. No celular: conecte no USB e abra `chrome://inspect` no PC.
@@ -58,7 +58,8 @@ Mensagens `[voz]` no console mostram cada frase ouvida, a confiança e se foi ac
 
 ## 5. Holograma (celular deitado sobre a placa)
 Tudo em `config.js` → `HOLOGRAMA`:
-- `ESPELHAR`: a placa refletora inverte a imagem. Se textos/mapa aparecerem ao contrário na placa, use `'horizontal'` (ou `'vertical'`, conforme o celular está virado).
+- `ESPELHAR`: o acetato inverte a imagem. Padrão `'horizontal'` (celular de tela para baixo no topo da caixa, topo da imagem virado para o fundo). De cabeça para baixo: `'vertical'`.
+- `QUIOSQUE.ORIENTACAO`: tela travada deitada (`'landscape-primary'`), para o celular de tela para baixo não girar sozinho.
 - `GIRAR`: `0`, `90`, `180` ou `270`, para alinhar o vídeo com a placa.
 - `ESCALA`: tamanho do vídeo (0.72 = 72% da tela); o resto é margem escura com partículas (`MARGEM`).
 - `BORDA_SUAVE`: degradê na borda do vídeo para não aparecer um "retângulo" na placa.
@@ -72,7 +73,7 @@ Volumes em `config.js` → `TRILHA`. No console: `trilha.definirVolume(0.2)`.
 Vinheta: `HOLOGRAMA.VINHETA` escurece as bordas dos vídeos claros (mapa e naves). `RAIO_LIVRE` maior deixa a borda mais fina; `INTENSIDADE` 0..1; `SEM_VINHETA` lista os clipes que já têm fundo preto.
 
 ## 7. Ajustes finos (em `config.js`)
-- `VOZ.VOSK_CONF_MIN` (0.6): aumente se houver comandos falsos com ruído; diminua se ele ignorar comandos certos.
+- `VOZ.VOSK_CONF_MIN` (0.45): aumente se houver comandos falsos com ruído; diminua se ele ignorar comandos certos.
 - `PARTICULAS`: duração, densidade (`COLUNAS`/`LINHAS`), espiral, dispersão, ciano, tamanho, brilho.
   Se o aparelho engasgar, reduza `COLUNAS`/`LINHAS` (ex.: 160 × 90).
 - `PARTICULAS.NO_INICIO`: `true` para ter partículas entre o planeta e o mapa antes do "nave zero" (só da tela parada).

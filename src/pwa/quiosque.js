@@ -50,9 +50,16 @@ export function criarQuiosque({ overlay, config }) {
 
   // tela cheia: o navegador só deixa entrar com um toque. Instalado (manifest display: fullscreen) o app
   // já abre em tela cheia; no navegador, qualquer toque na tela (inclusive o primeiro) entra de novo.
+  // celular de tela para baixo na caixa: o sensor não sabe para que lado está "em pé" e giraria a tela à toa,
+  // então a orientação fica travada (só funciona em tela cheia ou com o app instalado)
+  const travarOrientacao = () => {
+    const o = config.QUIOSQUE.ORIENTACAO;
+    if (o && screen.orientation && screen.orientation.lock) screen.orientation.lock(o).catch(() => {});
+  };
+  travarOrientacao();
   const telaCheia = () => {
-    if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
-    try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (_) {}
+    if (document.fullscreenElement || !document.documentElement.requestFullscreen) return travarOrientacao();
+    try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(travarOrientacao, () => {}); } catch (_) {}
   };
   document.addEventListener('pointerdown', telaCheia, true);
 

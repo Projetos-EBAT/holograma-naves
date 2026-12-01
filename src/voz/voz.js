@@ -36,14 +36,27 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   }
 
   /* ---------- Vosk ---------- */
+  // O Vosk às vezes entrega um comando em dois pedaços ("nave" … "vinte e quatro"): um pedaço que sozinho
+  // não forma comando fica guardado por VOSK_JUNTAR_MS e é juntado ao seguinte.
+  let pedaco = '', pedacoEm = 0;
   function aoResultadoVosk(m) {
     const r = m && m.result;
     if (!r || !r.text || r.text === '[unk]') return;
     const palavras = Array.isArray(r.result) ? r.result : [];
-    const confMin = palavras.length ? Math.min(...palavras.map(p => p.conf ?? 0)) : 0;
     if (palavras.some(p => p.word === '[unk]')) { log.log(`[voz] vosk com [unk]: "${r.text}"`); return; }
+    // o conectivo "e" é curto e costuma vir com confiança baixa mesmo quando o número está certo: não conta
+    const contam = palavras.filter(p => p.word !== 'e');
+    const confMin = contam.length ? Math.min(...contam.map(p => p.conf ?? 0)) : 0;
     if (confMin < V.VOSK_CONF_MIN) { log.log(`[voz] vosk conf baixa ${confMin.toFixed(2)}: "${r.text}"`); return; }
-    entregar(r.text, { fonte: 'vosk', conf: confMin, segId: segAtual });
+    const agora = performance.now();
+    const meta = { fonte: 'vosk', conf: confMin, segId: segAtual };
+    if (pedaco && agora - pedacoEm <= V.VOSK_JUNTAR_MS && normalizar(`${pedaco} ${r.text}`)) {
+      const junto = `${pedaco} ${r.text}`; pedaco = '';
+      entregar(junto, meta); return;
+    }
+    if (normalizar(r.text)) { pedaco = ''; entregar(r.text, meta); return; }
+    pedaco = r.text; pedacoEm = agora;
+    log.log(`[voz] vosk pedaço guardado: "${r.text}"`);
   }
 
   async function iniciarVosk() {

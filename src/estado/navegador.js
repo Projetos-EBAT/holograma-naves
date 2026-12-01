@@ -1,9 +1,9 @@
 /* src/estado/navegador.js — executa o plano da máquina de estados (efeitos: vídeo e partículas).
- * - busy: comandos durante a sequência são ignorados ('ocupado').
+ * - busy: o último comando dito durante a sequência fica guardado e roda assim que ela termina ('na-fila').
  * - Falha no meio (erro/timeout de vídeo): nunca fica preso; vai para um estado seguro (A4).
  *
  * criarNavegador({ player, transicao?, opcoesPlano, log? })
- *   .ir(destino)   → Promise<'ok' | 'ignorado' | 'ocupado' | 'falha'>
+ *   .ir(destino)   → Promise<'ok' | 'ignorado' | 'na-fila' | 'falha'>
  *   .estado()      → { atual, busy, desde }
  * transicao(origemEl, destinoEl) → Promise  (partículas; no meio, o destino vai para a frente e já começa a tocar)
  * antecedenciaMs: quanto antes do fim do clipe de saída a transição começa (metade da transição)
@@ -11,7 +11,7 @@
 import { plano, estadoAposClipe, ESTADO_INICIAL } from './maquina.js';
 
 export function criarNavegador({ player, transicao = null, opcoesPlano = {}, antecedenciaMs = 0, fadeMs = 700, bordasMs = 1800, log = console }) {
-  let atual = ESTADO_INICIAL, busy = false, desde = 0;
+  let atual = ESTADO_INICIAL, busy = false, desde = 0, pendente = null;
 
   async function executar(passos) {
     let comParticulas = false, comFade = false, comBordas = false, proximo = null;
@@ -79,7 +79,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
   }
 
   async function ir(destino) {
-    if (busy) return 'ocupado';
+    if (busy) { pendente = destino; return 'na-fila'; }   // só o último comando vale
     const passos = plano(atual, destino, opcoesPlano);
     if (!passos.length) return 'ignorado';
     busy = true; desde = Date.now();
@@ -91,6 +91,10 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       return 'falha';
     } finally {
       busy = false;
+      if (pendente) {
+        const p = pendente; pendente = null;
+        setTimeout(() => { ir(p).then(r => log.log(`[nav] comando da fila: ${p} (${r})`)); }, 0);
+      }
     }
   }
 
