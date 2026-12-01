@@ -1,11 +1,16 @@
-/* src/qa.js — ajudantes de teste no console (F12). Não aparecem na tela.
- *   goto('nave 14')          navega como se a frase tivesse sido ouvida (passa pelo normalizador)
- *   simularFrase('nove 5')   só mostra o que o normalizador entende, sem navegar
- *   rotaCompleta()           nave zero → mapa → todas as naves → nave 99 (demora: toca todos os vídeos)
- *   relatorioCache()         o que já está guardado offline e o espaço usado
- *   saude()                  estado da voz (Vosk, VAD) e da navegação
- *   particulas(true|false)   liga/desliga as partículas para comparar
- */
+/* ==========================================================================
+ * ARQUIVO: src/qa.js — atalhos de teste no console do navegador (F12 → Console)
+ *
+ * PARA QUE SERVE
+ *   Testar o app no computador sem precisar falar. Nada disso aparece na tela do holograma.
+ *     goto('nave 14')          navega como se a frase tivesse sido ouvida (passa pelo normalizador)
+ *     simularFrase('nove 5')   só mostra o que o normalizador entende, sem navegar
+ *     rotaCompleta()           nave zero → mapa → todas as naves → nave 99 (demora: toca todos os vídeos)
+ *     relatorioCache()         o que já está guardado offline e o espaço usado
+ *     saude()                  estado da voz (Vosk, VAD) e da navegação
+ *     particulas(true|false)   liga/desliga as partículas para comparar
+ * ========================================================================== */
+// Pendura cada atalho em window.*, para que ele possa ser digitado direto no console.
 export function instalarQA({ onTexto, normalizar, intencoes, nav, voz, relatorio, config, setParticulas }) {
   window.goto = t => onTexto(t, { fonte: 'console', conf: 1 });
   window.simularFrase = t => {

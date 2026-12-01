@@ -1,19 +1,39 @@
-/* config.js — FONTE ÚNICA de constantes do Holograma Naves.
- * Script clássico (sem import/export) para funcionar em três lugares:
- *   - página:  <script src="config.js"></script>  → window.CONFIG
- *   - SW:      importScripts('config.js')          → self.CONFIG
- *   - Node:    require('./config.js')              → module.exports (testes)
- */
+/* ==========================================================================
+ * ARQUIVO: config.js — o "painel de controle" do holograma
+ *
+ * PARA QUE SERVE
+ *   Reúne TODOS os números e nomes que alguém pode querer mudar sem mexer na lógica:
+ *   quantas naves existem, onde estão os vídeos, tempos das animações, sensibilidade da voz,
+ *   espelhamento do holograma, volume da trilha etc. Se você só quer ajustar o comportamento,
+ *   comece SEMPRE por aqui.
+ *
+ * POR QUE É UM SCRIPT "CLÁSSICO" (sem import/export)
+ *   O mesmo arquivo é lido em três lugares diferentes, e cada um carrega scripts de um jeito:
+ *     - página:  <script src="config.js"></script>  → fica em window.CONFIG
+ *     - service worker (sw.js): importScripts('config.js') → fica em self.CONFIG
+ *     - Node (testes automáticos): require('./config.js')  → module.exports
+ *
+ * NA OFICINA
+ *   - Nova nave: aumente TOTAL_NAVES e coloque nave-NN.mp4 e nave-NN-v.mp4 em videos/.
+ *   - Sempre que mudar qualquer arquivo do app, aumente CACHE_VERSOES.APP (ex.: v20 → v21),
+ *     senão o celular que já tem o app instalado continua usando a versão antiga guardada.
+ *   - Os valores com "_MS" são milissegundos (1000 ms = 1 segundo).
+ * ========================================================================== */
+// Função que roda na hora (IIFE): cria o CONFIG sem poluir o resto do código.
+// `raiz` é a janela (página) ou o service worker, conforme quem carregou o arquivo.
 (function (raiz) {
   'use strict';
 
   const CONFIG = {
     /* ---- Conteúdo ---- */
+    // Quantas naves o app conhece. O comando "nave N" só funciona de 1 até este número.
     TOTAL_NAVES: 32,                       // 33 quando chegarem nave-33.mp4 e nave-33-v.mp4
     PASTA_VIDEOS: 'videos/',
+    // Vídeos que não são de nave: abertura (planeta → mapa), volta (mapa → planeta) e o próprio mapa.
     VIDEOS_FIXOS: ['iniciar', 'iniciar-v', 'mapa'],
 
     /* ---- Vídeo / navegação ---- */
+    // Tempos das trocas de vídeo.
     VIDEO: {
       BORDAS_MS: 1800,         // mapa → nave: tempo do esmaecimento das bordas do mapa até a nave aparecer inteira
       FADE_MS: 1500,                       // fade out + fade in entre iniciar-v e iniciar (planetas em posições diferentes)
@@ -23,6 +43,7 @@
     },
 
     /* ---- Voz ---- */
+    // Reconhecimento de voz. O Vosk escuta o microfone e devolve o texto; só frases da lista de comandos valem.
     VOZ: {
       MODELO_VOSK: 'model/vosk-model-small-pt-0.3.tar.gz',
       TAXA_AMOSTRAGEM: 16000,
@@ -44,6 +65,7 @@
     },
 
     /* ---- Partículas ---- */
+    // Efeito de partículas que aparece ao SAIR de uma nave (a imagem se quebra em cacos e se recompõe).
     PARTICULAS: {                          // transição: o próprio vídeo se quebra em cacos e poeira de luz
       DURACAO_MS: 3200,                    // metade antes da troca (vídeo de saída ainda tocando), metade depois
       NO_INICIO: false,                    // também entre iniciar → mapa (pergunta 2: por padrão, não)
@@ -54,6 +76,7 @@
     },
 
     /* ---- Holograma (celular deitado sobre a placa refletora) ---- */
+    // Como a imagem é desenhada na tela para virar holograma no acetato.
     HOLOGRAMA: {
       ESCALA: 0.72,                        // tamanho do vídeo em relação à tela (o resto é margem escura)
       ESPELHAR: 'horizontal',              // 'horizontal' | 'vertical' | 'nenhum' — o acetato inverte a imagem.
@@ -83,6 +106,7 @@
     },
 
     /* ---- Trilha sonora instrumental (opcional) ---- */
+    // Música de fundo. Fica em audio/trilhaSonora.mp3 e abaixa sozinha quando alguém fala.
     TRILHA: {
       ATIVO: true,                         // sem o arquivo, simplesmente não toca
       ARQUIVO: 'audio/trilhaSonora.mp3',         // coloque aqui sua música instrumental (mp3/m4a/ogg), em loop
@@ -93,11 +117,14 @@
     },
 
     /* ---- PWA / quiosque ---- */
+    // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
+    // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v20',
+      APP: 'naves-app-v21',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v1',
     },
+    // Modo quiosque: o app fica ligado sozinho numa exposição.
     QUIOSQUE: {
       WATCHDOG_INTERVALO_MS: 10000,
       ORIENTACAO: 'landscape-primary',     // tela travada deitada (o celular fica de tela para baixo na caixa); null = livre
@@ -106,6 +133,8 @@
   };
 
   /* Arquivos que o service worker guarda (caminhos relativos à raiz do app) */
+  // Lista dos arquivos que o service worker guarda na instalação.
+  // Criou um arquivo novo em src/? Coloque o caminho dele em APP, senão ele não funciona offline.
   CONFIG.ARQUIVOS = {
     APP: [
       './', 'index.html', 'manifest.webmanifest', 'config.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
@@ -125,6 +154,8 @@
     ],
   };
   /* Lista derivada dos nomes de vídeo (base, sem extensão) */
+  // Monta a lista com os nomes de todos os vídeos: os fixos + nave-01, nave-01-v, nave-02, …
+  // É usada para baixar tudo para o modo offline.
   CONFIG.listaVideos = function () {
     const pad = n => String(n).padStart(2, '0');
     const nomes = CONFIG.VIDEOS_FIXOS.slice();
@@ -132,11 +163,13 @@
     return nomes;
   };
 
+  // "Congela" o objeto: nenhum outro arquivo consegue alterar a configuração por engano enquanto o app roda.
   Object.freeze(CONFIG.VIDEO); Object.freeze(CONFIG.VOZ.VAD); Object.freeze(CONFIG.VOZ.ORT); Object.freeze(CONFIG.VOZ); Object.freeze(CONFIG.PARTICULAS);
   Object.freeze(CONFIG.HOLOGRAMA.MARGEM); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.SEM_VINHETA); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.NAVES); Object.freeze(CONFIG.HOLOGRAMA.VINHETA); Object.freeze(CONFIG.HOLOGRAMA); Object.freeze(CONFIG.TRILHA);
   Object.freeze(CONFIG.CACHE_VERSOES); Object.freeze(CONFIG.QUIOSQUE);
   Object.freeze(CONFIG);
 
+  // Entrega o CONFIG para quem pediu: Node (testes) usa module.exports; página e service worker usam a variável global.
   if (typeof module !== 'undefined' && module.exports) module.exports = CONFIG;
   else raiz.CONFIG = CONFIG;
 })(typeof self !== 'undefined' ? self : this);

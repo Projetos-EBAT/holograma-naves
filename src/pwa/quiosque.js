@@ -1,24 +1,24 @@
-/* src/pwa/quiosque.js — operação contínua em quiosque Android.
- * - Tela de toque SEM texto (anel pulsante; o anel externo mostra o progresso do download offline).
- * - No gesto: cria/retoma o AudioContext, pede fullscreen e Wake Lock.
- * - Readquire Wake Lock e retoma o áudio ao voltar para a tela (visibilitychange).
- * - storage.persist() para o navegador não apagar os ~800 MB de cache.
- * - Watchdog: voz sem áudio → reinicia; navegação presa → recarrega; recarga diária em horário calmo.
+/* ==========================================================================
+ * ARQUIVO: src/pwa/quiosque.js — deixa o celular funcionando sozinho numa exposição
  *
- * - Ao abrir (sem botão nem texto): pede o microfone na hora (aviso nativo do Android) e tenta ligar
- *   o som sozinho. Se o navegador exigir um gesto para o som, a tela preta inicial continua e
- *   qualquer toque nela inicia (o toque destrava o áudio com um buffer mudo).
+ * O QUE ELE CUIDA
+ *   - Microfone: pede a permissão assim que o app abre (o Android mostra o aviso dele).
+ *   - Som: navegadores só liberam som depois de um toque. Se for preciso, a tela preta com o anel
+ *     azul fica esperando um toque; o anel externo mostra o progresso do download offline.
+ *   - Tela cheia e tela travada deitada (o celular fica de tela para baixo na caixa).
+ *   - Wake Lock: impede a tela de apagar sozinha.
+ *   - storage.persist(): pede ao navegador para não apagar os ≈ 800 MB guardados.
+ *   - Vigia (watchdog): se a voz parar de receber áudio, reinicia; se a navegação travar, recarrega.
  *
- * criarQuiosque({ overlay, config })
- *   .ehCelular                               → boolean
- *   .aguardarToque()                         → Promise<AudioContext>
- *   .mostrarProgresso(fração 0..1)
- *   .iniciarWatchdog({ voz, nav })
- */
+ * USO
+ *   const q = criarQuiosque({ overlay, config })
+ *   q.aguardarToque() → AudioContext liberado;  q.mostrarProgresso(0..1);  q.iniciarWatchdog({ voz, nav })
+ * ========================================================================== */
 export function criarQuiosque({ overlay, config }) {
   const Q = config.QUIOSQUE;
   let wake = null, ac = null;
 
+  // Pede para a tela não apagar (Wake Lock). Some quando o app sai da tela; por isso é pedido de novo na volta.
   async function pedirWakeLock() {
     try {
       if ('wakeLock' in navigator && document.visibilityState === 'visible') {
@@ -28,12 +28,14 @@ export function criarQuiosque({ overlay, config }) {
     } catch (_) { /* sem permissão ou sem suporte */ }
   }
 
+  // Quando o app volta a aparecer na tela: pede o Wake Lock de novo e religa o áudio.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (!wake) pedirWakeLock();
     if (ac && ac.state !== 'running') ac.resume().catch(() => {});
   });
 
+  // Descobre se está num celular/tablet (pelo navegador ou pelo tipo de tela).
   const ehCelular = !!((navigator.userAgentData && navigator.userAgentData.mobile)
     || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
     || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900));
@@ -63,6 +65,7 @@ export function criarQuiosque({ overlay, config }) {
   };
   document.addEventListener('pointerdown', telaCheia, true);
 
+  // Resolve quando o som estiver liberado: sozinho (permissão já dada) ou com um toque na tela preta.
   function aguardarToque() {
     return new Promise(resolve => {
       let feito = false;
@@ -107,10 +110,12 @@ export function criarQuiosque({ overlay, config }) {
     });
   }
 
+  // Atualiza o anel externo da tela inicial (0 = nada baixado, 1 = tudo pronto para o offline).
   function mostrarProgresso(f) {
     overlay.style.setProperty('--progresso', String(Math.max(0, Math.min(1, f))));
   }
 
+  // Vigia: a cada WATCHDOG_INTERVALO_MS confere se voz e navegação estão vivas e conserta o que travou.
   function iniciarWatchdog({ voz, nav }) {
     const inicio = Date.now();
     let ultimaRecarga = new Date().toDateString();

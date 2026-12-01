@@ -1,16 +1,26 @@
-/* src/video/player.js — 2 camadas <video> com troca sem quadro preto e TIMEOUT em toda espera.
- * Corrige A1 (busy preso para sempre quando o vídeo não carrega/termina).
+/* ==========================================================================
+ * ARQUIVO: src/video/player.js — o tocador de vídeos com duas camadas
  *
- * criarPlayer({ camadas: [videoA, videoB], pasta, timeoutCarregarMs, margemDuracaoMs })
- *   .mostrarPrimeiroQuadro(clip)   → Promise<void>   (estado inicial: parado no quadro 0, sem tocar)
- *   .prepararPrimeiroQuadro(clip)  → Promise<HTMLVideoElement>  (carrega na camada de trás, pausado)
- *   .tocarPreparado(el)            → Promise<void>   (traz para frente, toca, resolve em 'ended')
- *   .tocar(clip)                   → Promise<void>   (= preparar + tocarPreparado)
- *   .quadroAtual()                 → HTMLVideoElement da frente
- *   .trazerParaFrente(el)                  (chama aoTrocar(clip) quando o vídeo da frente muda)
- * Toda Promise rejeita com Error em erro de mídia ou timeout.
- */
-
+ * PARA QUE SERVE
+ *   A página tem dois <video> empilhados (id "a" e "b"). Só um fica visível na frente; o outro,
+ *   atrás, já carrega o próximo vídeo. Na hora da troca o de trás vem para a frente e o antigo é
+ *   esvaziado. Resultado: troca sem tela preta. Toda espera tem limite de tempo (timeout), para
+ *   o app nunca ficar travado esperando um vídeo que não carrega.
+ *
+ * FUNÇÕES PRINCIPAIS
+ *   mostrarPrimeiroQuadro(clip)   mostra o 1º quadro parado (tela inicial)
+ *   prepararPrimeiroQuadro(clip)  carrega na camada de trás, pausado no início
+ *   tocarPreparado(el)            traz para a frente, toca e espera terminar
+ *   tocar(clip)                   preparar + tocarPreparado
+ *   esmaecerFrente / clarear      o fade (escurecer / clarear)
+ *   dissolverBordas               mapa → nave: as bordas somem revelando o próximo
+ *   quadroAtual()                 o <video> que está na frente
+ *
+ * NA OFICINA
+ *   Os nomes dos vídeos são sempre videos/<nome>.mp4 (veja a função url). Se um vídeo não carrega,
+ *   confira o nome do arquivo: maiúsculas/minúsculas fazem diferença no GitHub Pages.
+ * ========================================================================== */
+// Espera um evento do vídeo (ex.: 'canplay' = já dá para tocar), com limite de tempo e tratamento de erro.
 const esperarEvento = (el, ok, ms, rotulo) => new Promise((res, rej) => {
   const fim = (f, v) => { clearTimeout(t); ok.forEach(e => el.removeEventListener(e, aoOk)); el.removeEventListener('error', aoErro); f(v); };
   const aoOk = () => fim(res);
@@ -20,17 +30,21 @@ const esperarEvento = (el, ok, ms, rotulo) => new Promise((res, rej) => {
   el.addEventListener('error', aoErro, { once: true });
 });
 
+// Corre uma promessa contra um relógio: se demorar mais que `ms`, desiste com erro.
 const comTimeout = (p, ms, rotulo) => Promise.race([p,
   new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout de ${ms} ms em ${rotulo}`)), ms))]);
 
+// Espera `n` quadros de tela (≈ 16 ms cada) — tempo para o navegador desenhar a mudança.
 const quadros = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
 
 export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null }) {
+  // frente = camada visível; z = contador de profundidade (quem tem o maior fica por cima).
   const [a, b] = camadas;
   let frente = a, z = 1;
   const tras = () => (frente === a ? b : a);
   const url = clip => `${pasta}${clip}.mp4`;
 
+  // Esvazia uma camada: para o vídeo, tira o arquivo e apaga os efeitos que estavam nela.
   function liberar(el) {
     el.style.transition = ''; el.style.opacity = '';
     el.classList.remove('on', 'dissolvendo');
@@ -41,6 +55,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     delete el.dataset.clip;
   }
 
+  // Coloca o arquivo na camada, espera poder tocar e volta para o início (tempo 0), pausado.
   async function carregar(el, clip) {
     el.dataset.clip = clip;
     el.src = url(clip);
@@ -54,6 +69,8 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     return el;
   }
 
+  // Põe a camada `el` por cima e avisa main.js (aoTrocar) para ajustar a vinheta.
+  // Só esvazia a camada antiga depois que o novo quadro já foi desenhado: assim não pisca preto.
   function trazerParaFrente(el) {
     if (el === frente) { el.classList.add('on'); return Promise.resolve(); }
     el.style.zIndex = String(++z);
@@ -65,6 +82,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     return quadros(2).then(() => { if (velho !== frente) liberar(velho); });
   }
 
+  // Carrega o próximo vídeo na camada de trás. Se der erro passageiro, tenta mais uma vez.
   async function prepararPrimeiroQuadro(clip) {
     const el = tras();
     liberar(el);

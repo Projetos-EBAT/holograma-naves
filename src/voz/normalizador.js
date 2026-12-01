@@ -1,22 +1,37 @@
-/* src/voz/normalizador.js — texto livre (Vosk) → frase canônica de INTENCOES, ou null.
- * PURO e determinístico; testes em tests/normalizador.test.mjs.
+/* ==========================================================================
+ * ARQUIVO: src/voz/normalizador.js — transforma o que foi ouvido em um comando
  *
- * Ordem: minúsculas → sem acento/pontuação → separa dígitos → dígitos por extenso → variantes
- * → descarta palavras de preenchimento → corrige 1ª palavra ("nove 5" → "nave cinco")
- * → insere "e" ("vinte cinco") → corta lixo antes/depois → exato → fuzzy seguro → null.
- */
+ * PARA QUE SERVE
+ *   O Vosk devolve texto "cru", que pode vir com acento, número em dígito ("nave 5"), palavras
+ *   extras ("vai pra nave cinco") ou um erro pequeno ("nove cinco"). Esta função limpa o texto e
+ *   devolve a frase exata da lista de comandos (src/comum/intencoes.js) — ou null se não entendeu.
+ *
+ * PASSO A PASSO (função normalizar)
+ *   minúsculas → tira acentos e pontuação → separa número de letra ("nave14" → "nave 14")
+ *   → dígitos viram extenso ("14" → "quatorze") → troca variantes ("catorze" → "quatorze")
+ *   → tira palavras de enchimento ("pra", "a", "vai") → "nove"/"neve" antes de número vira "nave"
+ *   → coloca o "e" que faltou ("vinte cinco" → "vinte e cinco") → corta o que vem antes/depois
+ *   → compara com a lista → se não bater, tenta "parecido" (uma letra de diferença) → ou null.
+ *
+ * É "PURO": não usa tela, microfone nem tempo; a mesma entrada dá sempre a mesma saída.
+ * Por isso dá para testar no computador: tests/normalizador.test.mjs (rode `node --test`).
+ * ========================================================================== */
 import { extenso, UNIDADES, DEZENAS } from '../comum/intencoes.js';
 
+// Palavras que viram outra antes de comparar (grafias alternativas e erros comuns do Vosk).
 const VARIANTES = {
   catorze: 'quatorze', dezasseis: 'dezesseis', dezassete: 'dezessete', dezanove: 'dezenove',
   hum: 'um', uma: 'um', duas: 'dois', tresh: 'tres',
 };
+// Palavras que são jogadas fora: não mudam o sentido do comando.
 const PREENCHIMENTO = new Set(['a', 'o', 'as', 'os', 'na', 'no', 'da', 'do', 'de', 'para', 'pra', 'pro',
   'ir', 'vai', 'va', 'vamos', 'quero', 'numero', 'n', 'por', 'favor', 'ok', 'ah', 'eh', 'hm', 'hmm', 'ai']);
+// Palavras que o Vosk às vezes ouve no lugar de "nave".
 const PARECE_NAVE = new Set(['nave', 'nove', 'neve', 'navi', 'nav', 'naves', 'nava', 'nau', 'mave', 'nabe', 'naive', 'nevi']);
 const PALAVRAS_NUMERO = new Set(['zero', ...UNIDADES.filter(Boolean), ...DEZENAS.filter(Boolean)]);
 const ANCORAS = new Set(['nave', 'mapa']);
 
+// Deixa o texto em minúsculas, sem acento e sem pontuação, e separa em palavras (tokens).
 function limpar(texto) {
   return String(texto ?? '')
     .toLowerCase()
@@ -27,10 +42,12 @@ function limpar(texto) {
     .trim().split(/\s+/).filter(Boolean);
 }
 
+// "14" → "quatorze"; "0" → "zero".
 function digitosPorExtenso(tokens) {
   return tokens.flatMap(t => /^\d+$/.test(t) ? (Number(t) === 0 ? 'zero' : (extenso(Number(t)) ?? t)).split(' ') : [t]);
 }
 
+// Se vier dezena seguida de unidade sem o "e" ("vinte cinco"), coloca o "e".
 function inserirE(tokens) {
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -42,6 +59,8 @@ function inserirE(tokens) {
   return out;
 }
 
+// Distância de Levenshtein: quantas letras é preciso trocar, inserir ou apagar para uma palavra virar outra.
+// Ex.: levenshtein('nave', 'nava') = 1.
 export function levenshtein(a, b) {
   if (a === b) return 0;
   const v = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -58,6 +77,8 @@ export function levenshtein(a, b) {
 
 /* fuzzy: mesma quantidade de palavras; cada palavra com distância ≤ 1, e só em palavras de 4+ letras;
    aceita apenas se houver UM único melhor candidato */
+// Busca "parecida": aceita no máximo 1 letra de diferença por palavra (e só em palavras de 4+ letras).
+// Se dois comandos ficarem igualmente parecidos, não arrisca: devolve null.
 function fuzzy(tokens, chaves) {
   let melhor = null, dMelhor = Infinity, empate = false;
   for (const chave of chaves) {
@@ -81,6 +102,7 @@ function fuzzy(tokens, chaves) {
  * @param {Map<string,string>} intencoes  de criarIntencoes()
  * @returns {string|null} chave canônica de `intencoes`
  */
+// Função principal — veja o passo a passo no topo do arquivo.
 export function normalizar(texto, intencoes) {
   let t = limpar(texto);
   t = digitosPorExtenso(t);

@@ -1,21 +1,32 @@
-/* src/voz/voz.js — pipeline de voz híbrido (contrato §2.4).
+/* ==========================================================================
+ * ARQUIVO: src/voz/voz.js — o "ouvido" do app
  *
- *  microfone ─► AudioWorklet (16 kHz) ─┬─► Vosk (gramática fechada, setWords, confiança mínima)
- *                                       └─► Silero VAD (worker) ─► onFala(true/false): abaixa a trilha sonora
- *  Tudo passa por normalizar() e só sai por onTexto(fraseCanonica, { fonte, conf, segId }).
+ * CAMINHO DO SOM
+ *   microfone ─► captura.worklet.js (reduz para 16 kHz) ─┬─► Vosk (reconhece as palavras)
+ *                                                          └─► Silero VAD (só detecta SE há fala)
+ *   - O Vosk recebe uma "gramática fechada": a lista de comandos. Ele devolve o texto ouvido e a
+ *     confiança (0 a 1) de cada palavra. Resultados com confiança baixa ou com [unk] são descartados.
+ *   - O VAD (vad.worker.js) não entende palavras; ele só avisa "começou/parou de falar", e isso
+ *     é usado para abaixar a trilha sonora.
+ *   - Todo texto aceito passa pelo normalizador e sai por onTexto(frase) para o main.js.
  *
- *  criarVoz({ config, gramatica, normalizar, log })
- *    .iniciar({ onTexto, onFala?, audioContext? })  → Promise   (chamar depois do toque; audioContext criado no gesto)
- *    .reiniciar()                           → Promise   (watchdog)
- *    .parar()
- *    .saude()  → { ultimoAudioMs, vosk, vad, segmentos, aceitos, audioContext }
- */
-
+ * USO
+ *   const voz = criarVoz({ config, gramatica, normalizar })
+ *   voz.iniciar({ onTexto, onFala, audioContext })   (depois do toque na tela)
+ *   voz.reiniciar() (usado pelo vigia), voz.parar(), voz.saude()
+ *
+ * NA OFICINA
+ *   - O app ignora comandos certos? Diminua VOZ.VOSK_CONF_MIN no config.js (ex.: 0.45 → 0.40).
+ *   - Aceita coisas que ninguém disse? Aumente (ex.: 0.45 → 0.55).
+ *   - Abra o console (F12): cada resultado aparece como "[voz] vosk aceito/descartado ...".
+ * ========================================================================== */
+// Transforma um caminho relativo em endereço completo (necessário para o Vosk no GitHub Pages).
 const URL_ABS = rel => new URL(rel, document.baseURI).href;
 
 export function criarVoz({ config, gramatica, normalizar, log = console }) {
   const V = config.VOZ;
   const TAXA = 16000;
+  // est = estado da voz, para o diagnóstico saude(). blocoVosk = áudio acumulado antes de enviar ao Vosk.
   const est = { vosk: 'parado', vad: 'parado', ultimoAudio: 0, segmentos: 0, aceitos: 0 };
 
   let onTexto = () => {};
@@ -26,6 +37,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   let blocoVosk = new Float32Array(V.VOSK_BLOCO), posVosk = 0;
   let segAtual = 0;                    // segmentos de fala detectados pelo VAD
 
+  // Normaliza o texto e, se virou um comando válido, entrega ao app (onTexto).
   function entregar(textoBruto, meta) {
     const frase = normalizar(textoBruto);
     if (!frase) { log.log(`[voz] ${meta.fonte} descartado: "${textoBruto}"`); return false; }
@@ -38,6 +50,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   /* ---------- Vosk ---------- */
   // O Vosk às vezes entrega um comando em dois pedaços ("nave" … "vinte e quatro"): um pedaço que sozinho
   // não forma comando fica guardado por VOSK_JUNTAR_MS e é juntado ao seguinte.
+  // pedaço guardado: parte de um comando que o Vosk entregou separada ("nave" ... "cinco").
   let pedaco = '', pedacoEm = 0;
   function aoResultadoVosk(m) {
     const r = m && m.result;
@@ -59,6 +72,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     log.log(`[voz] vosk pedaço guardado: "${r.text}"`);
   }
 
+  // Carrega o modelo de voz em português (≈ 32 MB) e cria o reconhecedor com a lista de comandos.
   async function iniciarVosk() {
     est.vosk = 'carregando';
     // endereço absoluto: o worker do Vosk resolve caminhos relativos a partir da raiz do domínio,
@@ -71,6 +85,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   }
 
   /* ---------- VAD (detector de fala) ---------- */
+  // Detector de fala num Worker (outra thread), para não pesar na tela.
   function iniciarVad() {
     if (!V.VAD.ATIVO) return;
     est.vad = 'carregando';
@@ -86,6 +101,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   }
 
   /* ---------- áudio ---------- */
+  // Chega um bloco de 32 ms do microfone: vai para o VAD e é acumulado para o Vosk (blocos de 128 ms).
   function aoQuadro({ data: { amostras, fim } }) {
     est.ultimoAudio = performance.now();
     if (vad && est.vad === 'ok') vad.postMessage({ tipo: 'quadro', amostras: amostras.slice(), fim });
@@ -102,6 +118,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     }
   }
 
+  // Abre o microfone com cancelamento de eco e de ruído e liga a captura de 16 kHz.
   async function iniciarAudio() {
     if (!ac) ac = new AudioContext();
     if (ac.state === 'suspended') await ac.resume().catch(() => {});
@@ -123,6 +140,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     fonte = no = stream = null;
   }
 
+  // Liga tudo: microfone primeiro (precisa do toque), depois VAD e Vosk.
   async function iniciar(opts = {}) {
     onTexto = opts.onTexto || onTexto;
     onFala = opts.onFala || onFala;
@@ -155,6 +173,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   }
 
   // para testes: injeta texto como se viesse de um motor (passa pelo normalizador)
+  // Para testes: finge que o texto veio da voz.
   function simular(texto, fonte = 'console') { return entregar(texto, { fonte, conf: 1, segId: segAtual }); }
 
   return { iniciar, reiniciar, parar, saude, simular };

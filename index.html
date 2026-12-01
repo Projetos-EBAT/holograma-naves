@@ -1,10 +1,21 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<!-- =========================================================================
+  ARQUIVO: index.html — a única página do app
+  - <head>: nome, ícones, manifest (instalação do PWA) e a miniatura para compartilhar o link.
+  - <style>: todo o visual. As variáveis --girar, --espelho-x, --escala etc. são preenchidas pelo
+    src/main.js a partir do config.js (HOLOGRAMA).
+  - <body>: canvas da margem, o "palco" com as duas camadas de vídeo, a vinheta e o canvas das
+    partículas, e a tela inicial preta com o anel azul.
+  - No fim carrega, nesta ordem: config.js, a biblioteca do Vosk e o src/main.js (que liga tudo).
+  NA OFICINA: o texto da miniatura (og:title, og:description) e o endereço do site ficam aqui.
+========================================================================== -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Naves do Conhecimento</title>
+<!-- manifest = ficha de instalação do app (nome, ícone, tela cheia, orientação) -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="description" content="Holograma das Naves do Conhecimento do Rio de Janeiro, controlado por voz e 100% offline.">
 <link rel="icon" href="src/imagem/Favicon.ico" sizes="any">
@@ -95,17 +106,24 @@
 </style>
 </head>
 <body>
+<!-- partículas decorativas em volta do vídeo (src/visual/margem.js) -->
 <canvas id="margem"></canvas>
+<!-- palco: tudo aqui dentro gira e espelha junto (holograma no acetato) -->
 <div id="palco">
   <div id="area">
+    <!-- duas camadas de vídeo: uma toca enquanto a outra carrega o próximo (src/video/player.js) -->
     <video id="a" playsinline preload="auto"></video>
     <video id="b" playsinline preload="auto"></video>
+    <!-- vinheta: bordas escuras por cima do vídeo (oval no mapa, retangular nas naves) -->
     <div id="vinheta"></div>
   </div>
+  <!-- partículas da transição ao sair de uma nave (src/visual/particulas.js, WebGL) -->
   <canvas id="particulas"></canvas>
 </div>
+<!-- tela inicial sem texto: anel azul pulsando; o anel externo mostra o download offline -->
 <div id="start" aria-label="Toque para iniciar"><div class="progresso"></div><div class="anel"></div></div>
 
+<!-- ordem importa: primeiro a configuração, depois o Vosk (reconhecimento de voz), por último o app -->
 <script src="config.js"></script>
 <script src="lib/vosk.js"></script>
 <script type="module" src="src/main.js"></script>

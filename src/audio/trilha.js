@@ -1,25 +1,30 @@
-/* src/audio/trilha.js — trilha sonora instrumental em loop, que abaixa sozinha quando alguém fala.
+/* ==========================================================================
+ * ARQUIVO: src/audio/trilha.js — trilha sonora em loop que abaixa quando alguém fala
  *
- * Por que não atrapalha o Vosk:
- *  1. O microfone é aberto com echoCancellation: o Chrome usa o próprio som que está tocando como
- *     referência e o subtrai do microfone (funciona melhor com o som saindo do próprio aparelho).
- *  2. Quando o detector de fala (VAD) percebe voz, a trilha cai para VOLUME_DURANTE_FALA e volta depois.
- *  3. Use música SEM voz/letra: palavras cantadas são o que mais confunde o reconhecimento.
+ * POR QUE A MÚSICA NÃO ATRAPALHA O RECONHECIMENTO DE VOZ
+ *   1. O microfone é aberto com echoCancellation: o Chrome usa o som que o próprio celular está
+ *      tocando como referência e tira esse som do microfone.
+ *   2. Quando o detector de fala (VAD) percebe voz, o volume cai para VOLUME_DURANTE_FALA e volta depois.
+ *   3. Use música SEM letra: palavras cantadas são o que mais confunde o reconhecimento.
  *
- * criarTrilha({ config, audioContext }) → { iniciar(), falando(bool), definirVolume(v), parar() }
- * Sem o arquivo em config.TRILHA.ARQUIVO, tudo vira silêncio (nenhum erro).
- */
+ * USO: criarTrilha({ config, audioContext }) → { iniciar(), falando(sim), definirVolume(v), parar() }
+ * Sem o arquivo em config.TRILHA.ARQUIVO, tudo vira silêncio (sem erro).
+ * NA OFICINA: troque o arquivo em audio/ e ajuste TRILHA.VOLUME no config.js.
+ * ========================================================================== */
 export function criarTrilha({ config, audioContext }) {
   const T = config.TRILHA;
+  // Versão "muda" usada quando a trilha está desligada: tem as mesmas funções, mas não faz nada.
   const nulo = { iniciar: async () => false, falando() {}, definirVolume() {}, parar() {} };
   if (!T || !T.ATIVO || !audioContext) return nulo;
 
+  // Elemento de áudio comum do navegador, tocando o arquivo em loop.
   const audio = new Audio();
   audio.loop = true;
   audio.preload = 'auto';
   audio.src = T.ARQUIVO;
   let ganho = null, fonte = null, volume = T.VOLUME, ativo = false;
 
+  // Muda o volume aos poucos (em `ms` milissegundos), sem estalo. ganho = controle de volume da Web Audio API.
   function rampa(alvo, ms) {
     if (!ganho) return;
     const t = audioContext.currentTime;
@@ -28,6 +33,7 @@ export function criarTrilha({ config, audioContext }) {
     ganho.gain.linearRampToValueAtTime(alvo, t + ms / 1000);
   }
 
+  // Liga o caminho do som: arquivo → controle de volume → alto-falante. Começa em 0 e sobe devagar.
   async function iniciar() {
     try {
       fonte = audioContext.createMediaElementSource(audio);
@@ -47,6 +53,7 @@ export function criarTrilha({ config, audioContext }) {
 
   return {
     iniciar,
+    // Chamado pelo detector de fala: sim = alguém começou a falar (abaixa); não = parou (volta).
     falando(sim) { if (ativo) rampa(sim ? T.VOLUME_DURANTE_FALA : volume, sim ? T.ABAIXAR_MS : T.VOLTAR_MS); },
     definirVolume(v) { volume = Math.max(0, Math.min(1, v)); if (ativo) rampa(volume, 300); },
     parar() { ativo = false; rampa(0, 400); setTimeout(() => audio.pause(), 450); },

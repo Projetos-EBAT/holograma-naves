@@ -99,6 +99,45 @@ Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *de
 
 ---
 
+## Requisitos do celular
+
+| Item | Mínimo | Recomendado |
+|---|---|---|
+| Sistema | Android 10 com Chrome atualizado | Android 12 ou mais novo |
+| Memória (RAM) | 3 GB | 4 GB ou mais |
+| Espaço livre | 1,5 GB (o app guarda ≈ 770 MB para o modo offline) | 3 GB |
+| Processador | intermediário de 2019 para cá (ex.: Snapdragon 660, MediaTek Helio G85) | Snapdragon 7 / Helio G9x ou melhor |
+| Tela | HD (720p) | Full HD (1080p), com brilho alto |
+| Outros | microfone e alto-falante funcionando, sem capa cobrindo | carregador ligado durante a exposição |
+
+Em aparelhos mais fracos a voz demora a responder e as partículas travam. **iPhone não é recomendado**: o
+Safari limita o armazenamento offline e não deixa travar a tela deitada. Os valores são estimativas a partir do
+que o app usa (reconhecimento de voz, vídeo e WebGL rodando juntos), não medições em aparelhos.
+
+## Suporte do holograma e custo dos materiais
+
+O suporte é uma caixa de papelão com o celular deitado **de tela para baixo** no topo e uma folha de acetato
+inclinada a 45° por dentro, refletindo a tela para quem está de frente (efeito *Pepper's ghost*).
+
+- Medida sugerida: cubo de **20 x 20 x 20 cm**. Com 20 cm de lado, a diagonal a 45° mede 28,3 cm, então uma
+  folha de **acetato A4** (21 x 29,7 cm) serve quase sem cortar.
+- Pinte ou forre o **interior de preto fosco**: o fundo escuro deixa o holograma mais nítido.
+- Abra no topo uma janela do tamanho da tela do celular; o lado de cima do vídeo fica virado para o fundo da caixa.
+- Passo a passo completo da montagem: veja o plano da oficina (arquivo `docs/Oficina_Holograma_Naves.docx`).
+
+| Material | Quantidade | Custo estimado |
+|---|---|---|
+| Papelão ondulado (caixa reaproveitada ou folha 80 x 60 cm) | 1 | R$ 0 a R$ 8 |
+| Folha de acetato transparente A4, 0,20 a 0,30 mm | 1 (+1 reserva) | R$ 4 a R$ 10 |
+| Cartolina ou papel color set preto (forro interno) | 2 folhas | R$ 3 a R$ 6 |
+| Cola quente (bastões) ou cola branca | 1 kit | R$ 5 a R$ 10 |
+| Fita crepe ou fita dupla face | 1 rolo | R$ 5 a R$ 8 |
+| **Total do suporte** | | **R$ 17 a R$ 42** |
+
+Ferramentas que costumam ser reaproveitadas: estilete, régua de metal, lápis e pistola de cola quente.
+O celular não entra na conta (usa-se um aparelho já existente; um Android usado que atenda aos requisitos
+custa a partir de R$ 600). Os preços são estimativas de papelaria e podem variar.
+
 ## Tecnologias
 
 Tudo roda **dentro do celular**: nenhuma chamada a servidor, CDN ou API depois da instalação.
@@ -145,6 +184,59 @@ renomear-videos.sh      renomeia vídeos novos para o padrão nave-NN.mp4
 ```
 
 ---
+
+## Como o código funciona
+
+Todo arquivo do código começa com um bloco de comentário explicando **para que serve**, **como funciona** e o
+que dá para mudar **na oficina**. Este é o resumo.
+
+### O caminho de um comando de voz
+
+```
+microfone
+  └─ src/voz/captura.worklet.js   reduz o som para 16 kHz
+       ├─ src/voz/vad.worker.js   detecta SE alguém está falando  → abaixa a trilha (src/audio/trilha.js)
+       └─ Vosk (lib/vosk.js)      reconhece as palavras, só entre as frases da lista de comandos
+            └─ src/voz/voz.js     descarta resultados com confiança baixa
+                 └─ src/voz/normalizador.js   "vai pra nave 5" → "nave cinco"
+                      └─ src/main.js (onTexto) → src/comum/intencoes.js: "nave cinco" → 'nave-05'
+                           └─ src/estado/navegador.js  pede o plano a src/estado/maquina.js
+                                └─ executa: src/video/player.js (vídeos), src/visual/particulas.js (efeito)
+```
+
+### O que cada arquivo faz
+
+| Arquivo | Papel | Mexer para… |
+|---|---|---|
+| `config.js` | painel de controle: todos os números e nomes ajustáveis | quase tudo: total de naves, tempos, voz, espelho, volume |
+| `index.html` | a única página: visual (CSS) e as camadas de vídeo | texto da miniatura de compartilhamento |
+| `src/main.js` | o maestro: cria as peças e liga uma na outra | entender o fluxo; testar com `goto()` |
+| `src/comum/intencoes.js` | lista de comandos de voz e para onde levam | criar um comando novo |
+| `src/voz/normalizador.js` | limpa o texto ouvido e acha o comando | aceitar um jeito novo de falar |
+| `src/voz/voz.js` | microfone, Vosk e detector de fala | diagnóstico da voz |
+| `src/estado/maquina.js` | **as regras**: qual vídeo e efeito vêm depois de qual | mudar a ordem ou os efeitos |
+| `src/estado/navegador.js` | executa o plano passo a passo | (raramente) |
+| `src/video/player.js` | duas camadas de vídeo, fade e bordas | (raramente) |
+| `src/visual/particulas.js` e `shaders.js` | o efeito do vídeo virando partículas | avançado: forma e movimento |
+| `src/visual/margem.js` | partículas decorativas na margem | (pelo `config.js`) |
+| `src/pwa/quiosque.js` | microfone, tela cheia, tela travada, vigia | (raramente) |
+| `src/pwa/cache.js` e `sw.js` | modo offline | (só a versão do cache) |
+| `tests/` | testes automáticos (`node --test`) | atualizar quando mudar uma regra |
+
+### Adaptar para novos pontos (resumo)
+
+1. **Vídeos**: grave no Google Earth (Google Earth Studio, ou Google Earth Pro com gravação de tela) o voo de entrada (do mapa até o ponto) e o de saída (do ponto até o
+   mapa), começando e terminando no mesmo enquadramento do `mapa.mp4`. Exporte em MP4 (H.264, 1920x1080).
+2. **Nomes**: salve como `videos/nave-33.mp4` e `videos/nave-33-v.mp4` (o `renomear-videos.sh` ajuda).
+3. **Código**: em `config.js`, mude `TOTAL_NAVES` para 33. O comando "nave trinta e três" passa a existir sozinho
+   (`intencoes.js` monta os números por extenso até 98; 99 é reservado para voltar ao início).
+4. **Nome próprio** (opcional): para falar "nave praça" em vez de um número, acrescente em `criarIntencoes()`
+   `m.set('nave praca', 'nave-33');` e, em `GRAFIAS_VOSK`, `praca: ['praça'],` (o modelo de voz conhece a palavra
+   com cedilha). Toda palavra nova precisa existir no vocabulário do modelo.
+5. **Cache**: aumente `CACHE_VERSOES.APP` (e `VIDEOS`, se trocou vídeos), rode `node --test` e teste com
+   `python servidor.py`.
+
+Detalhes, exercícios e cronograma: plano da oficina (`docs/Oficina_Holograma_Naves.docx`).
 
 ## Ajustes (em `config.js`)
 

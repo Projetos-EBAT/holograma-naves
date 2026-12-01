@@ -1,17 +1,31 @@
-/* sw.js — service worker do Holograma Naves (offline completo).
- * - 3 caches versionados separadamente (config.js → CACHE_VERSOES): app, modelos, vídeos.
- *   Mudar o app NÃO baixa de novo os ~700 MB de vídeos.
- * - Instalação: app + modelos obrigatórios. Vídeos e trilha sonora são baixados pela página
- *   (src/pwa/cache.js), um por vez, sem estourar o tempo de vida do SW.
- * - Range 206 robusto (bytes=N-M, N-, -S; 416 fora do intervalo); vídeo fora do cache é baixado inteiro pelo SW.
- * - Em localhost o app é "rede primeiro" (desenvolvimento); fora dele, "cache primeiro".
- */
+/* ==========================================================================
+ * ARQUIVO: sw.js — service worker: o que faz o app funcionar SEM internet
+ *
+ * O QUE É UM SERVICE WORKER
+ *   Um script que o navegador instala junto com o site e que fica "no meio do caminho" entre o app
+ *   e a internet. Todo pedido de arquivo passa por ele: se o arquivo já está guardado (cache), ele
+ *   entrega na hora, mesmo sem internet.
+ *
+ * COMO ESTE FUNCIONA
+ *   - 3 caches separados (config.js → CACHE_VERSOES): app, modelos de voz e vídeos.
+ *     Assim, mudar o app NÃO obriga a baixar de novo os ≈ 740 MB de vídeos.
+ *   - install: guarda os arquivos do app e os modelos. Os vídeos são baixados depois pela página
+ *     (src/pwa/cache.js) ou aqui mesmo, na primeira vez que forem tocados.
+ *   - activate: apaga caches de versões antigas (e aproveita vídeos já baixados).
+ *   - fetch: entrega cada arquivo; vídeos são entregues em pedaços ("Range", resposta 206),
+ *     que é como o <video> pede o arquivo.
+ *   - Em localhost (testando no computador) o app vem primeiro da rede, para ver as mudanças na hora.
+ *
+ * NA OFICINA: mudou qualquer arquivo do app? Aumente CACHE_VERSOES.APP no config.js e recarregue.
+ * ========================================================================== */
+// Lê o config.js (por isso ele é um script clássico, sem import/export).
 importScripts('config.js');
 const C = self.CONFIG;
 const V = C.CACHE_VERSOES;
 const NOSSOS = [V.APP, V.MODELOS, V.VIDEOS];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 
+// INSTALAÇÃO: guarda o app inteiro e os modelos (um por vez, só o que falta).
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     await (await caches.open(V.APP)).addAll(C.ARQUIVOS.APP.map(u => new Request(u, { cache: 'reload' })));
@@ -23,6 +37,7 @@ self.addEventListener('install', e => {
   })());
 });
 
+// ATIVAÇÃO: apaga caches de versões antigas, migrando antes os vídeos que já estavam baixados.
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const vids = await caches.open(V.VIDEOS);
@@ -42,6 +57,7 @@ self.addEventListener('activate', e => {
   })());
 });
 
+// PEDIDOS: todo arquivo que o app pede passa por aqui.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
@@ -49,11 +65,13 @@ self.addEventListener('fetch', e => {
 });
 
 /* ---------- roteamento ---------- */
+// Caminho do arquivo relativo à pasta do app (funciona tanto em localhost quanto no GitHub Pages).
 function relativo(url) {
   return new URL(url).pathname.slice(new URL(self.registration.scope).pathname.length);
 }
 const ehApp = url => { const r = relativo(url); return r === '' || C.ARQUIVOS.APP.includes(r); };
 
+// Decide de onde vem cada arquivo: cache, rede ou download inteiro do vídeo para o cache.
 async function servir(req) {
   if (DEV && ehApp(req.url)) {
     try {
@@ -89,6 +107,7 @@ async function servir(req) {
 }
 
 /* ---------- vídeo inteiro sob demanda (um download por arquivo, mesmo com vários pedidos) ---------- */
+// Baixa um vídeo inteiro para o cache; se o mesmo vídeo já está baixando, reaproveita o mesmo download.
 const baixando = new Map();
 function baixarVideo(url) {
   const limpo = url.split('?')[0];
@@ -109,6 +128,7 @@ function baixarVideo(url) {
 /* ---------- Range ---------- */
 // sem memorizar o blob entre pedidos: se o vídeo for regravado no cache (download em segundo
 // plano), um blob antigo deixa de existir e o Chrome aborta o vídeo ("data source error").
+// Entrega só o pedaço do vídeo que o <video> pediu (cabeçalho Range → resposta 206).
 async function fatiar(req, res) {
   const blob = await res.blob();                 // referência ao arquivo no disco: barato
   const tam = blob.size;
@@ -132,6 +152,7 @@ async function fatiar(req, res) {
 }
 
 /* ---------- mensagens da página ---------- */
+// Mensagens da página para o service worker.
 self.addEventListener('message', e => {
   if (e.data === 'versoes' && e.source) e.source.postMessage({ tipo: 'versoes', ...V });
 });

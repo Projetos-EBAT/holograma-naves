@@ -1,22 +1,33 @@
-/* src/visual/particulas.js — transição "vídeo que se fragmenta" (Three.js, WebGL).
+/* ==========================================================================
+ * ARQUIVO: src/visual/particulas.js — a transição em que o vídeo vira partículas
  *
- * Durante a transição o próprio vídeo passa a ser desenhado no WebGL (textura AO VIVO, continua
- * tocando), com o mesmo filtro, borda e vinheta da tela. Uma frente irregular atravessa a imagem
- * da esquerda para a direita: por onde passa, o vídeo se quebra em cacos (pedaços da própria
- * imagem) e poeira de luz, que voam girando até a moldura e somem. No meio, o vídeo novo assume
- * (já tocando) e o movimento se inverte: cacos e poeira voltam e o montam.
- * Geometrias e materiais são criados uma vez; o loop só roda durante a transição.
+ * PARA QUE SERVE
+ *   Ao sair de uma nave, a imagem se quebra em cacos e poeira de luz que voam para as bordas; depois
+ *   o caminho se inverte e os mesmos pedaços voltam formando o vídeo seguinte.
  *
- * criarParticulas({ canvas, areaVideo, config })
- *   .transicao({ origem, destino, aoMeio }) → Promise   origem/destino: HTMLVideoElement
- *                                                        aoMeio(): troca as camadas e dá play no destino
- *   .liberar()
- *   .disponivel  (false se não houver WebGL: a transição vira um corte simples)
- */
+ * COMO FUNCIONA
+ *   - Usa Three.js (WebGL, a placa de vídeo do celular). Durante a transição, o <video> normal some
+ *     e o próprio vídeo passa a ser desenhado no WebGL como uma "textura ao vivo" (continua tocando).
+ *   - São três camadas desenhadas por cima uma da outra:
+ *       1. o vídeo (um retângulo do tamanho da tela de vídeo)
+ *       2. cacos: ~1.760 triângulos, cada um com um pedaço da imagem
+ *       3. poeira: 7.000 pontinhos de luz
+ *   - O movimento de cada pedaço é calculado nos SHADERS (pequenos programas que rodam na placa de
+ *     vídeo), no arquivo shaders.js. Aqui só preparamos as formas e controlamos o tempo.
+ *   - uS = quanto da imagem já se desfez (0 = inteira). Na 1ª metade uS sobe (explode); no meio o
+ *     vídeo novo assume (aoMeio) e uS desce (os pedaços voltam e montam o vídeo novo).
+ *
+ * USO
+ *   criarParticulas({ canvas, areaVideo, config }).transicao({ origem, destino, aoMeio })
+ *   Sem WebGL no aparelho, vira um corte simples (sem erro).
+ *
+ * NA OFICINA: quantidade de cacos, poeira, duração e dispersão ficam em config.js → PARTICULAS.
+ * ========================================================================== */
 import * as THREE from '../../lib/three/three.module.js';
 import { VIDEO_VERT, VIDEO_FRAG, CACOS_VERT, CACOS_FRAG, POEIRA_VERT, POEIRA_FRAG } from './shaders.js';
 
 export function criarParticulas({ canvas, areaVideo, config }) {
+  // Cria o desenhista WebGL. Se o celular não tiver WebGL, devolve uma versão que só troca o vídeo.
   const P = config.PARTICULAS;
   const H = config.HOLOGRAMA || {};
   let renderer;
@@ -26,12 +37,15 @@ export function criarParticulas({ canvas, areaVideo, config }) {
     console.warn('[particulas] WebGL indisponível; transições viram corte simples', e);
     return { disponivel: false, transicao: async ({ aoMeio }) => { aoMeio && aoMeio(); }, liberar() {} };
   }
+  // Fundo transparente; resolução limitada a 1,5x para não pesar em telas muito densas.
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   const cena = new THREE.Scene();
   const camera = new THREE.Camera();          // os shaders já escrevem em coordenadas de recorte
 
   /* ---------- uniforms compartilhados ---------- */
+  // "Uniforms" são valores que o JavaScript envia para os shaders (mesmo filtro, borda e vinheta da tela,
+  // para a imagem do WebGL ficar idêntica à do <video> no instante em que a transição começa).
   const filtro = String(H.FILTRO_VIDEO || '');
   const lerFiltro = (nome, padrao) => { const m = new RegExp(nome + '\\(([\\d.]+)\\)').exec(filtro); return m ? Number(m[1]) : padrao; };
   const cor = i => {
@@ -52,6 +66,7 @@ export function criarParticulas({ canvas, areaVideo, config }) {
   };
   // a frente vai até S_MAX: no meio da transição quase tudo já virou cacos e poeira no ar
   const VIDA_CACO = 0.55, VIDA_POEIRA = 0.7, S_MAX = 1.25;
+  // Cria um material (aparência) a partir de um par de shaders: vertex (posição) + fragment (cor).
   const material = (vertexShader, fragmentShader, extra, blending) => new THREE.ShaderMaterial({
     uniforms: { ...u, ...extra }, vertexShader, fragmentShader, transparent: true, premultipliedAlpha: true,
     depthTest: false, depthWrite: false, blending,
@@ -64,6 +79,8 @@ export function criarParticulas({ canvas, areaVideo, config }) {
   cena.add(video);
 
   /* ---------- 2. cacos: grade torta de triângulos ---------- */
+  // Monta uma grade de 40 x 22 quadrados levemente tortos e corta cada um em 2 triângulos.
+  // Cada triângulo guarda: onde fica na imagem (uv), seu centro e 3 números aleatórios (sorte).
   const CX = P.CACOS_X || 40, CY = P.CACOS_Y || 22;
   const canto = [];                                     // vértices da grade com leve desalinhamento
   for (let y = 0; y <= CY; y++) for (let x = 0; x <= CX; x++) {
@@ -98,6 +115,7 @@ export function criarParticulas({ canvas, areaVideo, config }) {
   cena.add(cacos);
 
   /* ---------- 3. poeira de luz ---------- */
+  // Cada ponto de poeira nasce num lugar aleatório da imagem e tem seus números aleatórios.
   const NP = P.POEIRA || 7000;
   const pUV = new Float32Array(NP * 2), pSem = new Float32Array(NP * 3), pPos = new Float32Array(NP * 3);
   for (let i = 0; i < NP; i++) {
@@ -114,10 +132,12 @@ export function criarParticulas({ canvas, areaVideo, config }) {
   cena.add(poeira);
 
   const mats = [matVideo, matCacos, matPoeira];
+  // Muda um uniform nos três materiais ao mesmo tempo (vídeo, cacos e poeira ficam sincronizados).
   const definir = (nome, valor) => { for (const m of mats) m.uniforms[nome].value = valor; };
 
   /* ---------- medidas ---------- */
   let aspAtual = 16 / 9;
+  // Calcula onde o retângulo do vídeo fica dentro da tela, para o WebGL desenhar exatamente por cima.
   function ajustar(aspectoVideo) {
     const caixa = canvas.parentElement || canvas;                // o canvas cobre o palco inteiro
     const w = caixa.clientWidth || window.innerWidth, h = caixa.clientHeight || window.innerHeight;
@@ -131,19 +151,24 @@ export function criarParticulas({ canvas, areaVideo, config }) {
     definir('uTamanho', tamMoldura * P.TAMANHO * renderer.getPixelRatio());
   }
 
+  // 0 = sem vinheta (planeta), 1 = oval (mapa), 2 = retangular (naves).
   const tipoVinheta = clip => {
     if (!V.ATIVO || !clip || (V.SEM_VINHETA || []).includes(clip)) return 0;
     return /^nave-/.test(clip) ? 2 : 1;
   };
+  // Transforma um <video> em textura do WebGL (atualizada a cada quadro).
   const texturaDe = el => {
     const t = new THREE.VideoTexture(el);
     t.colorSpace = THREE.NoColorSpace;                // valores crus: mesma cor do <video> na tela
     t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
     return t;
   };
+  // Curva de aceleração suave: começa devagar, acelera e chega devagar (sem tranco).
   const curva = x => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;   // suave nos dois extremos
 
   let ocupado = false;
+  // A transição em si: troca o <video> pelo desenho WebGL, anima uS por DURACAO_MS e, no meio,
+  // chama aoMeio() (o vídeo novo vai para a frente e começa a tocar). No fim devolve a tela ao <video>.
   async function transicao({ origem, destino, aoMeio }) {
     if (ocupado || origem.readyState < 2 || destino.readyState < 2) { aoMeio && aoMeio(); return; }
     ocupado = true;
@@ -187,6 +212,7 @@ export function criarParticulas({ canvas, areaVideo, config }) {
     });
   }
 
+  // Libera a memória da placa de vídeo (não é usado no dia a dia).
   function liberar() {
     renderer.setAnimationLoop(null);
     geoCacos.dispose(); geoPoeira.dispose(); video.geometry.dispose();

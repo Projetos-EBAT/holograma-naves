@@ -1,3 +1,12 @@
+/* ==========================================================================
+ * ARQUIVO: tests/maquina.test.mjs — testes automáticos das regras de navegação
+ *
+ * COMO RODAR: na pasta do projeto, `node --test` (precisa do Node.js instalado).
+ * Cada test(...) confere um caso: "estando em X e pedindo Y, o plano tem que ser Z".
+ * tipos() escreve o plano de forma curta: nome do vídeo, '*' = partículas, '~' = fade, '|' = bordas.
+ * Mudou uma regra em src/estado/maquina.js? Atualize o teste correspondente aqui.
+ * O último teste confere que todo vídeo usado em algum plano existe de verdade na pasta videos/.
+ * ========================================================================== */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

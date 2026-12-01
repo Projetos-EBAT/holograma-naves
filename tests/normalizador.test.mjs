@@ -1,3 +1,10 @@
+/* ==========================================================================
+ * ARQUIVO: tests/normalizador.test.mjs — testes automáticos do normalizador de voz
+ *
+ * COMO RODAR: `node --test`.
+ * Cada caso confere que um texto "como o Vosk ouviria" vira o comando certo (ou é recusado).
+ * Ao criar um comando novo, acrescente aqui exemplos de como as pessoas podem falar.
+ * ========================================================================== */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

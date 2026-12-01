@@ -1,14 +1,22 @@
-/* src/pwa/cache.js — baixa para o cache, pela página, o que o SW não baixa na instalação:
- * os 67 vídeos (obrigatórios) e a trilha sonora (opcional). Um arquivo por vez, só o que falta.
- * Roda em segundo plano; pode ser chamado de novo (retoma de onde parou).
+/* ==========================================================================
+ * ARQUIVO: src/pwa/cache.js — baixa os vídeos para o modo offline
  *
- * garantirCache({ config, aoProgresso, podeBaixar? }) → Promise<{ videos:{feitos,total,faltando[]}, opcionais:{...} }>
- * relatorioCache({ config })            → Promise<{ caches, armazenamento }>
- */
+ * PARA QUE SERVE
+ *   Na instalação, o service worker (sw.js) guarda o app e os modelos de voz. Os 67 vídeos são
+ *   grandes (≈ 740 MB) e por isso são baixados depois, em segundo plano, um por vez, pela página.
+ *   Se a internet cair, da próxima vez ele continua de onde parou (só baixa o que falta).
+ *   Também baixa a trilha sonora (opcional).
+ *
+ * USO
+ *   garantirCache({ config, aoProgresso, podeBaixar? }) → resultado { videos:{feitos,total,faltando[]}, ... }
+ *   relatorioCache({ config })                          → quanto já está guardado e o espaço usado
+ * ========================================================================== */
+// Evita rodar dois downloads ao mesmo tempo: se já está baixando, devolve o mesmo trabalho.
 let rodando = null;
 
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 
+// Para cada arquivo da lista: se ainda não está guardado, baixa e guarda. Conta os que deram certo.
 async function garantirLista(nomeCache, urls, aoProgresso, rotulo, podeBaixar) {
   const cache = await caches.open(nomeCache);
   const faltando = [];
@@ -16,6 +24,7 @@ async function garantirLista(nomeCache, urls, aoProgresso, rotulo, podeBaixar) {
   for (const url of urls) {
     try {
       if (!(await cache.match(url))) {
+        // Enquanto um vídeo está tocando, espera: a navegação tem prioridade na internet.
         while (podeBaixar && !podeBaixar()) await pausa(1000);   // vídeo tocando tem prioridade na rede
         if (rotulo === 'videos' && navigator.serviceWorker && navigator.serviceWorker.controller) {
           // o service worker baixa e grava (evita gravar duas vezes um vídeo que está tocando)
@@ -36,6 +45,7 @@ async function garantirLista(nomeCache, urls, aoProgresso, rotulo, podeBaixar) {
   return { feitos, total: urls.length, faltando };
 }
 
+// Baixa primeiro os vídeos (obrigatórios) e depois a trilha (opcional).
 export function garantirCache({ config, aoProgresso, podeBaixar }) {
   if (rodando) return rodando;
   const C = config;
@@ -51,6 +61,7 @@ export function garantirCache({ config, aoProgresso, podeBaixar }) {
   return rodando;
 }
 
+// Relatório para o console: quantos arquivos há em cada cache e quanto espaço o app usa.
 export async function relatorioCache({ config }) {
   const out = {};
   for (const nome of await caches.keys()) out[nome] = (await (await caches.open(nome)).keys()).length;

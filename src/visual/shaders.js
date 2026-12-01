@@ -1,14 +1,24 @@
-/* src/visual/shaders.js — transição "vídeo que se fragmenta".
- * SAÍDA: o próprio vídeo (textura ao vivo) se quebra do centro para as bordas; cacos com pedaços da
- *        imagem e poeira de luz se espalham para todos os lados, girando, até a moldura.
- * ENTRADA: o caminho inverso — os mesmos cacos e a poeira voltam de onde pararam na moldura,
- *        desaceleram ao chegar e se encaixam, das bordas para o centro, formando o vídeo novo.
+/* ==========================================================================
+ * ARQUIVO: src/visual/shaders.js — os programas da placa de vídeo usados nas partículas
  *
- * uS = posição da "frente" de desintegração (0 = vídeo inteiro; cresce até tudo ter se soltado e
- * sumido). Cada ponto da imagem se solta quando uS passa por varredura(uv) — a mesma função nos
- * três shaders, então vídeo, cacos e poeira ficam sincronizados.
- */
-
+ * O QUE É UM SHADER
+ *   Um programinha escrito em GLSL (parecido com C) que roda na placa de vídeo, milhares de vezes em
+ *   paralelo: o VERTEX shader decide ONDE cada ponto/triângulo fica; o FRAGMENT shader decide a COR
+ *   de cada pixel. Aqui eles ficam guardados como texto (entre crases) e o Three.js os envia à placa.
+ *
+ * A IDEIA DA ANIMAÇÃO
+ *   SAÍDA: o vídeo se quebra do centro para as bordas; cacos (pedaços da imagem) e poeira de luz se
+ *          espalham para todos os lados, girando, até a moldura.
+ *   ENTRADA: o caminho inverso — os mesmos cacos e a poeira voltam e se encaixam formando o vídeo novo.
+ *   uS = posição da "frente" de desintegração. Cada ponto da imagem se solta quando uS passa pelo
+ *   valor de varredura(uv) daquele ponto — a mesma função nos três shaders, por isso tudo fica
+ *   sincronizado. uLado = 0 usa o vídeo que sai (textura A); 1 usa o que entra (textura B).
+ *
+ * NA OFICINA: mexer aqui é avançado. Experimente mudar os números de varredura() (quanto do
+ * ruído entra) ou o 1.2 de direcao() (quanto os pedaços se desviam) e veja o efeito.
+ * ========================================================================== */
+// Trecho comum aos três pares de shaders: valores recebidos (uniforms) e funções de apoio
+// (hash/ruido = números pseudoaleatórios; raio = distância ao centro; varredura = quando cada ponto se solta).
 const COMUM = /* glsl */`
   uniform float uS;
   uniform float uLado;         // 0 = vídeo que sai (textura A); 1 = vídeo que entra (B)
@@ -40,6 +50,7 @@ const COMUM = /* glsl */`
 `;
 
 /* ---------- 1. o vídeo (igual ao da tela: filtro, borda em degradê e vinheta) ---------- */
+// Vídeo: um retângulo que cobre a área do vídeo.
 export const VIDEO_VERT = /* glsl */`
   uniform vec2 uEscala;
   varying vec2 vUV;
@@ -49,6 +60,7 @@ export const VIDEO_VERT = /* glsl */`
   }
 `;
 
+// Vídeo: copia o filtro, a borda e a vinheta da tela e apaga os pontos que já viraram cacos.
 export const VIDEO_FRAG = /* glsl */`
   ${COMUM}
   uniform float uContraste;
@@ -96,6 +108,7 @@ export const VIDEO_FRAG = /* glsl */`
 `;
 
 /* ---------- 2. cacos (triângulos com pedaços da imagem) ---------- */
+// Cacos: cada triângulo se solta na sua vez, voa para fora girando e encolhendo.
 export const CACOS_VERT = /* glsl */`
   ${COMUM}
   uniform float uVida;
@@ -130,6 +143,7 @@ export const CACOS_VERT = /* glsl */`
   }
 `;
 
+// Cacos: a cor é o pedaço da imagem que estava ali; vai ficando transparente durante o voo.
 export const CACOS_FRAG = /* glsl */`
   ${COMUM}
   uniform float uContraste;
@@ -149,6 +163,7 @@ export const CACOS_FRAG = /* glsl */`
 `;
 
 /* ---------- 3. poeira (pontos de luz, no estilo das partículas da moldura) ---------- */
+// Poeira: cada ponto sai quando a frente passa por ele e voa mais longe que os cacos.
 export const POEIRA_VERT = /* glsl */`
   ${COMUM}
   uniform float uVida;
@@ -179,6 +194,7 @@ export const POEIRA_VERT = /* glsl */`
   }
 `;
 
+// Poeira: bolinha de luz com centro brilhante e borda suave, na cor da imagem misturada ao azul.
 export const POEIRA_FRAG = /* glsl */`
   varying vec3 vCor;
   varying float vAlpha;

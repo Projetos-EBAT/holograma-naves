@@ -1,31 +1,44 @@
-/* src/estado/maquina.js — máquina de estados PURA (sem DOM, sem tempo, sem efeitos).
- * Testes: node --test
+/* ==========================================================================
+ * ARQUIVO: src/estado/maquina.js — as REGRAS da navegação (qual vídeo vem depois de qual)
  *
- * Estados:   'repouso'  tela parada no 1º quadro de iniciar.mp4 (antes de "nave zero")
- *            'iniciar'  planeta: iniciar.mp4 tocou e parou no último quadro
- *            'mapa'     mapa.mp4 parado no último quadro
- *            'nave-NN'  vídeo de entrada da nave parado no último quadro
- * Destinos (comandos):
- *            'iniciar'   "nave zero"            → inicia o holograma (toca iniciar.mp4)
- *            'reiniciar' "nave noventa e nove"  → volta ao início: [saída da nave] → transição → iniciar-v → iniciar
- *            'mapa'      "mapa" / "nave mapa"
- *            'nave-NN'   "nave um" … "nave trinta e dois"
- * Passo: { tipo: 'clip', clip } | { tipo: 'particulas' } (transição do quadro atual p/ o 1º quadro do próximo clipe)
- *        | { tipo: 'fade' } (escurece o clipe atual e clareia o próximo: iniciar-v → iniciar, planetas em posições diferentes)
+ * PARA QUE SERVE
+ *   Dado onde o app está (estado atual) e o que a pessoa pediu (destino), devolve um "plano":
+ *   a lista de passos a executar, como uma receita. Exemplo, estando na nave 2 e pedindo o mapa:
+ *     [ partículas, tocar nave-02-v, fade, tocar mapa ]
+ *   Este arquivo NÃO toca vídeo nenhum: só decide. Quem executa é src/estado/navegador.js.
+ *   Por ser "puro" (sem tela, sem tempo), dá para testar no computador: tests/maquina.test.mjs.
  *
- * Regras (2026-12-01, H15 — decisões da usuária):
- *  - repouso:  zero/mapa → [iniciar, fade, mapa] (para no mapa); 99 → [iniciar]; nave X → [iniciar, bordas, nave X]
- *  - iniciar (planeta, depois do 99): zero/mapa → [fade, mapa]; nave X → [bordas, nave X]; 99 → [iniciar-v, fade, iniciar]
- *  - mapa:     nave X → [bordas, nave X] (as bordas do mapa esmaecem até surgir a nave); 99 → [iniciar-v, fade, iniciar]
- *  - nave Y:   nave X → [partículas, nave Y-v, nave X] (o retorno se forma com as partículas e a nova nave entra direto)
- *              mapa → [partículas, nave Y-v, fade, mapa]; 99 → [partículas, nave Y-v, iniciar-v, fade, iniciar]
- *    partículas só ao SAIR de uma nave: a nave explode para as bordas e o retorno (nave Y-v) se forma com elas
- *  - destino igual ao atual não reinicia
- * Passo extra: { tipo: 'bordas' } — o vídeo atual esmaece das bordas para o centro revelando o próximo
- */
-
+ * ESTADOS (onde o app pode estar parado)
+ *   'repouso'  tela parada no 1º quadro de iniciar.mp4 (antes de "nave zero")
+ *   'iniciar'  planeta (depois do "nave noventa e nove")
+ *   'mapa'     mapa.mp4 parado no último quadro
+ *   'nave-NN'  vídeo da nave parado no último quadro (com o quadro de informações)
+ *
+ * DESTINOS (o que cada comando pede)
+ *   'iniciar' = "nave zero"   'reiniciar' = "nave noventa e nove"   'mapa' = "mapa"   'nave-NN' = "nave N"
+ *
+ * TIPOS DE PASSO
+ *   { tipo: 'clip', clip: 'nome' }  toca videos/nome.mp4 até o fim
+ *   { tipo: 'particulas' }          a imagem atual explode em partículas e o próximo vídeo se forma com elas
+ *   { tipo: 'fade' }                escurece o vídeo atual e clareia o próximo
+ *   { tipo: 'bordas' }              as bordas do vídeo atual somem até revelar o próximo (mapa → nave)
+ *
+ * REGRAS ATUAIS
+ *   repouso: zero/mapa → [iniciar, fade, mapa]; 99 → [iniciar]; nave X → [iniciar, bordas, nave X]
+ *   planeta: zero/mapa → [fade, mapa]; nave X → [bordas, nave X]; 99 → [iniciar-v, fade, iniciar]
+ *   mapa:    nave X → [bordas, nave X]; 99 → [iniciar-v, fade, iniciar]
+ *   nave Y:  nave X → [partículas, nave Y-v, nave X]; mapa → [partículas, nave Y-v, fade, mapa];
+ *            99 → [partículas, nave Y-v, iniciar-v, fade, iniciar]
+ *   Pedir o lugar onde já está não faz nada.
+ *
+ * NA OFICINA
+ *   - Mudar a ordem dos vídeos ou trocar um efeito = mudar as listas dentro da função plano().
+ *   - Depois de mudar, rode `node --test` e ajuste tests/maquina.test.mjs para a nova regra.
+ * ========================================================================== */
+// Quando o app abre, ele está em repouso (planeta parado, esperando "nave zero").
 export const ESTADO_INICIAL = 'repouso';
 
+// Expressão regular que reconhece nomes de nave: 'nave-' seguido de 2 dígitos (ex.: nave-07).
 const RE_NAVE = /^nave-(\d{2})$/;
 
 /** true se `d` é um destino (comando) válido */
@@ -49,6 +62,7 @@ export function estadoAposClipe(clip) {
   return clip;                                  // 'mapa' ou 'nave-XX'
 }
 
+// Atalhos para escrever os planos de forma curta: clip('mapa'), P = partículas, F = fade, B = bordas.
 const clip = c => ({ tipo: 'clip', clip: c });
 const P = { tipo: 'particulas' };
 const F = { tipo: 'fade' };
@@ -62,29 +76,35 @@ const B = { tipo: 'bordas' };
 export function plano(atual, destino, opcoes = {}) {
   const { totalNaves = 32, particulas = true } = opcoes;
   if (!destinoValido(destino, totalNaves)) return [];
+  // Se as partículas estiverem desligadas, tira os passos de partícula do plano.
   const comP = passos => (particulas ? passos : passos.filter(p => p.tipo !== 'particulas'));
   const ehNave = RE_NAVE.test(destino);
 
   const volta99 = [clip('iniciar-v'), F, clip('iniciar')];
+  // --- Estado: tela inicial (antes do primeiro comando) ---
   if (atual === 'repouso') {
     if (destino === 'iniciar' || destino === 'mapa') return [clip('iniciar'), F, clip('mapa')];
     if (destino === 'reiniciar') return [clip('iniciar')];
     if (ehNave) return [clip('iniciar'), B, clip(destino)];
     return [];
   }
+  // --- Estado: planeta (depois do "nave noventa e nove") ---
   if (atual === 'iniciar') {
     if (destino === 'mapa' || destino === 'iniciar') return [F, clip('mapa')];
     if (ehNave) return [B, clip(destino)];
     if (destino === 'reiniciar') return volta99;
     return [];
   }
+  // Já está no destino (ou pediu "nave zero" fora do planeta): não faz nada.
   if (destino === atual || destino === 'iniciar') return [];
+  // --- Estado: mapa ---
   if (atual === 'mapa') {
     if (destino === 'reiniciar') return volta99;
     if (ehNave) return [B, clip(destino)];
     return [];
   }
   // dentro de uma nave: toda saída explode a nave em partículas e o retorno se forma com elas
+  // --- Estado: dentro de uma nave --- saida = vídeo de retorno da nave (ex.: nave-02-v).
   const saida = clipeSaida(atual);
   if (destino === 'reiniciar') return comP([P, clip(saida), ...volta99]);
   if (destino === 'mapa') return comP([P, clip(saida), F, clip('mapa')]);
@@ -93,6 +113,7 @@ export function plano(atual, destino, opcoes = {}) {
 }
 
 /** estado final após executar o plano inteiro com sucesso */
+// Onde o app termina depois de executar o plano inteiro (usado nos testes).
 export function estadoFinal(atual, destino, opcoes = {}) {
   const p = plano(atual, destino, opcoes);
   if (!p.length) return atual;

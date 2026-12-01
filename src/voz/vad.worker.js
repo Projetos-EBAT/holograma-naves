@@ -1,15 +1,27 @@
-/* src/voz/vad.worker.js — Silero VAD v5 (ONNX Runtime WASM, local). Worker de módulo.
- * Entrada:  { tipo:'iniciar', modelo, ort:{mjs,wasm}, cfg }  depois  { tipo:'quadro', amostras(512), fim }
- * Saída:    { tipo:'pronto' } | { tipo:'erro', msg } | { tipo:'fala-inicio', ini } | { tipo:'fala-fim', ini, fim }
- * ini/fim são contadores de amostras a 16 kHz (mesma base da captura).
- */
+/* ==========================================================================
+ * ARQUIVO: src/voz/vad.worker.js — detector de fala (Silero VAD), rodando em outra thread
+ *
+ * PARA QUE SERVE
+ *   Recebe blocos de áudio de 32 ms e calcula a probabilidade (0 a 1) de haver voz humana neles,
+ *   usando a rede neural Silero VAD (arquivo model/silero_vad_v5.onnx) no ONNX Runtime.
+ *   Avisa a página quando a fala começa e termina; isso abaixa e volta a trilha sonora.
+ *   Não reconhece palavras (quem faz isso é o Vosk).
+ *
+ * MENSAGENS
+ *   entra: { tipo:'iniciar', modelo, ort, cfg }  e depois  { tipo:'quadro', amostras, fim }
+ *   sai:   { tipo:'pronto' } | { tipo:'erro' } | { tipo:'fala-inicio' } | { tipo:'fala-fim' }
+ *
+ * AJUSTES (config.js → VOZ.VAD): LIMIAR (começar), LIMIAR_FIM (silêncio), FALA_MIN_MS, SILENCIO_FINAL_MS.
+ * ========================================================================== */
 import * as ort from '../../lib/ort/ort.wasm.min.mjs';
 
+// A rede precisa dos últimos 64 valores do bloco anterior como contexto.
 const CONTEXTO = 64;
 let sessao, estado, sr, contexto = new Float32Array(CONTEXTO), cfg;
 let falando = false, iniFala = 0, msFala = 0, msSilencio = 0, ocupado = false;
 const fila = [];
 
+// Carrega o modelo de rede neural e prepara o estado interno dela.
 async function iniciar(m) {
   cfg = m.cfg;
   ort.env.wasm.numThreads = 1;
@@ -20,6 +32,8 @@ async function iniciar(m) {
   postMessage({ tipo: 'pronto' });
 }
 
+// Roda a rede num bloco e aplica a regra: fala longa o bastante → 'fala-inicio';
+// silêncio longo o bastante (ou fala longa demais) → 'fala-fim'.
 async function processar(amostras, fim) {
   const entrada = new Float32Array(CONTEXTO + amostras.length);
   entrada.set(contexto, 0); entrada.set(amostras, CONTEXTO);
@@ -48,6 +62,7 @@ async function processar(amostras, fim) {
   }
 }
 
+// Processa a fila de blocos um por vez; se acumular demais (celular lento), descarta os mais velhos.
 async function drenar() {
   if (ocupado) return;
   ocupado = true;
@@ -62,6 +77,7 @@ async function drenar() {
   } finally { ocupado = false; }
 }
 
+// Recebe as mensagens da página (voz.js).
 onmessage = async ({ data: m }) => {
   if (m.tipo === 'iniciar') {
     try { await iniciar(m); } catch (e) { postMessage({ tipo: 'erro', msg: String(e && e.message || e) }); }

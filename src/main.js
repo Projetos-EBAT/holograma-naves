@@ -1,4 +1,23 @@
-/* src/main.js — boot e composição. ÚNICO lugar que liga voz → intenções → navegação. */
+/* ==========================================================================
+ * ARQUIVO: src/main.js — o "maestro" do aplicativo
+ *
+ * PARA QUE SERVE
+ *   É o primeiro arquivo JavaScript (módulo) que roda. Ele cria cada peça do app e liga uma na outra:
+ *     microfone → voz (Vosk) → normalizador (texto → comando) → navegador (qual vídeo tocar)
+ *     → player (troca os vídeos) + partículas + vinheta + trilha sonora.
+ *   É o ÚNICO lugar onde as peças se conhecem; cada peça, sozinha, não sabe das outras.
+ *
+ * ORDEM DO QUE ACONTECE
+ *   1. montarPalco(): aplica espelho, giro, tamanho e filtro do holograma (config.js → HOLOGRAMA).
+ *   2. Cria as intenções (lista de comandos), o player de vídeo, as partículas e o navegador.
+ *   3. boot(): registra o service worker (modo offline) e mostra o 1º quadro de iniciar.mp4.
+ *   4. Depois do toque/liberação de áudio: liga a trilha sonora e o reconhecimento de voz.
+ *
+ * NA OFICINA
+ *   - Para entender um comando de ponta a ponta, siga a função onTexto() deste arquivo.
+ *   - No computador, abra o console (F12) e digite goto('nave cinco') para testar sem falar.
+ * ========================================================================== */
+// Cada import traz uma peça de outro arquivo. O nome do arquivo diz o que a peça faz.
 import { criarIntencoes, gramaticaVosk } from './comum/intencoes.js';
 import { normalizar as normalizarCom } from './voz/normalizador.js';
 import { criarVoz } from './voz/voz.js';
@@ -11,10 +30,13 @@ import { criarQuiosque } from './pwa/quiosque.js';
 import { garantirCache, relatorioCache } from './pwa/cache.js';
 import { instalarQA } from './qa.js';
 
+// C = a configuração (config.js). $('id') = atalho para pegar um elemento da página pelo id.
 const C = window.CONFIG;
 const $ = id => document.getElementById(id);
 
 /* ---------- palco do holograma (config.js → HOLOGRAMA) ---------- */
+// Lê config.js → HOLOGRAMA e passa os valores para o CSS (variáveis --girar, --espelho-x, etc.).
+// O CSS do index.html usa essas variáveis para girar/espelhar a imagem e definir o tamanho do vídeo.
 function montarPalco() {
   const H = C.HOLOGRAMA, palco = $('palco'), area = $('area');
   const giro = [0, 90, 180, 270].includes(H.GIRAR) ? H.GIRAR : 0;
@@ -27,11 +49,16 @@ function montarPalco() {
   area.style.setProperty('--filtro', H.FILTRO_VIDEO || 'none');
 }
 montarPalco();
+// Partículas decorativas que giram na margem escura em volta do vídeo (src/visual/margem.js).
 const margem = criarMargem({ canvas: $('margem'), areaVideo: $('area'), config: C });
 
+// INTENCOES = lista de comandos aceitos, ex.: "nave cinco" → 'nave-05'. normalizar() limpa o que o Vosk ouviu.
 const INTENCOES = criarIntencoes(C.TOTAL_NAVES);
 const normalizar = t => normalizarCom(t, INTENCOES);
 
+// Player com DUAS camadas de vídeo (<video id="a"> e <video id="b">): enquanto uma toca,
+// a outra já carrega o próximo vídeo, e a troca acontece sem tela preta.
+// aoTrocar: toda vez que o vídeo da frente muda, ajusta a vinheta (bordas escuras) para aquele vídeo.
 const player = criarPlayer({
   camadas: [$('a'), $('b')],
   pasta: C.PASTA_VIDEOS,
@@ -41,6 +68,8 @@ const player = criarPlayer({
 });
 
 /* ---------- vinheta: bordas escuras nos vídeos de fundo claro (config.js → HOLOGRAMA.VINHETA) ---------- */
+// Liga/desliga as bordas escuras por cima do vídeo e escolhe o formato:
+// oval no mapa, retangular nas naves (classe 'ret'). O planeta (iniciar) não tem vinheta.
 function vinheta(clip) {
   const V = C.HOLOGRAMA.VINHETA, el = $('vinheta');
   if (!V || !el) return;
@@ -50,8 +79,11 @@ function vinheta(clip) {
   el.classList.toggle('on', !!(V.ATIVO && clip && !V.SEM_VINHETA.includes(clip)));
 }
 
+// Partículas da transição (src/visual/particulas.js). particulas(false) no console desliga para comparar.
 let particulasLigadas = true;
 const particulas = criarParticulas({ canvas: $('particulas'), areaVideo: $('area'), config: C });
+// Navegador: recebe um destino ('mapa', 'nave-05'...) e decide a sequência de vídeos e efeitos.
+// A regra de qual vídeo vem depois de qual fica em src/estado/maquina.js.
 const nav = criarNavegador({
   player,
   // partículas na junção saída → entrada: origem = quadro atual, destino = 1º quadro já carregado
@@ -69,10 +101,13 @@ const nav = criarNavegador({
   bordasMs: C.VIDEO.BORDAS_MS,       // a transição começa com o vídeo de saída ainda tocando
 });
 
+// Voz: abre o microfone e o Vosk com a gramática fechada (só as frases dos comandos).
 const voz = criarVoz({ config: C, gramatica: gramaticaVosk(INTENCOES), normalizar });
 const quiosque = criarQuiosque({ overlay: $('start'), config: C });
 
 /* ---------- voz → app ---------- */
+// PONTO CENTRAL: chega um texto (da voz ou do console) → vira comando → navegador executa.
+// Se o texto não for um comando conhecido, nada acontece ('ignorado').
 function onTexto(texto, meta = { fonte: 'voz' }) {
   const frase = normalizar(texto);
   const destino = frase && INTENCOES.get(frase);
@@ -84,10 +119,13 @@ function onTexto(texto, meta = { fonte: 'voz' }) {
   });
 }
 
+// Ajudantes para testar no console do navegador (F12): goto(), saude(), rotaCompleta()... (src/qa.js).
 instalarQA({ onTexto, normalizar, intencoes: INTENCOES, nav, voz, config: C,
   relatorio: () => relatorioCache({ config: C }), setParticulas: on => { particulasLigadas = on; } });
 
 /* ---------- boot ---------- */
+// Inicialização: registra o service worker (sw.js), que guarda os arquivos para o modo offline,
+// e começa a baixar os vídeos em segundo plano. O anel azul da tela inicial mostra esse progresso.
 async function boot() {
   if ('serviceWorker' in navigator) {
     try {
@@ -113,6 +151,8 @@ async function boot() {
 }
 boot();
 
+// Navegadores só liberam som e microfone depois de um toque (ou de uma permissão já dada).
+// Quando liberar: cria a trilha, liga a voz e o vigia (watchdog) que reinicia o que travar.
 quiosque.aguardarToque().then(async ac => {
   /* ---------- trilha sonora: área reservada (config.js → TRILHA; arquivo em audio/trilha.mp3) ---------- */
   const trilha = criarTrilha({ config: C, audioContext: ac });
