@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
-import { plano, estadoFinal, destinoValido, estadoAposClipe, ESTADO_INICIAL } from '../src/estado/maquina.js';
+import { plano, planoInterrompido, CEDO_MS, estadoFinal, destinoValido, estadoAposClipe, ESTADO_INICIAL } from '../src/estado/maquina.js';
 
 const CONFIG = createRequire(import.meta.url)('../config.js');
 const N = CONFIG.TOTAL_NAVES;
@@ -91,4 +91,48 @@ test('estadoAposClipe', () => {
   assert.equal(estadoAposClipe('mapa'), 'mapa');
   assert.equal(estadoAposClipe('nave-07'), 'nave-07');
   assert.equal(estadoAposClipe('nave-07-v'), null);
+});
+
+// Comando dito no meio de uma sequência: não espera a sequência acabar.
+test('comando no meio: voo de entrada de nave é cortado e sai com partículas', () => {
+  const r = planoInterrompido('nave-05', 'nave-06', o, 4000);
+  assert.equal(r.cortar, true);
+  assert.deepEqual(tipos(r.passos), ['*', 'nave-05-v', 'nave-06']);
+  assert.deepEqual(tipos(planoInterrompido('nave-05', 'mapa', o, 4000).passos), ['*', 'nave-05-v', '~', 'mapa']);
+  assert.equal(planoInterrompido('nave-05', 'nave-05', o, 4000), null);          // repetir não reinicia
+});
+
+test('comando no meio: nave que mal começou conta como mapa', () => {
+  const r = planoInterrompido('nave-05', 'nave-06', o, CEDO_MS - 1);
+  assert.equal(r.cortar, true);
+  assert.deepEqual(tipos(r.passos), ['|', 'nave-06']);
+  assert.deepEqual(tipos(planoInterrompido('nave-05', 'mapa', o, 100).passos), ['~', 'mapa']);
+});
+
+test('comando no meio: planeta e mapa são cortados', () => {
+  assert.deepEqual(tipos(planoInterrompido('iniciar', 'nave-03', o, 2000).passos), ['|', 'nave-03']);
+  assert.equal(planoInterrompido('iniciar', 'nave-03', o, 2000).cortar, true);
+  assert.deepEqual(tipos(planoInterrompido('mapa', 'nave-03', o, 500).passos), ['|', 'nave-03']);
+  assert.deepEqual(tipos(planoInterrompido('mapa', 'reiniciar', o, 500).passos), ['iniciar-v', '~', 'iniciar']);
+});
+
+test('comando no meio: voos de volta terminam e depois seguem direto', () => {
+  const r = planoInterrompido('nave-05-v', 'nave-09', o, 2000);
+  assert.equal(r.cortar, false);
+  assert.deepEqual(tipos(r.passos), ['nave-09']);
+  assert.deepEqual(tipos(planoInterrompido('nave-05-v', 'mapa', o).passos), ['~', 'mapa']);
+  assert.deepEqual(tipos(planoInterrompido('nave-05-v', 'reiniciar', o).passos), ['iniciar-v', '~', 'iniciar']);
+  assert.equal(planoInterrompido('nave-05-v', 'iniciar', o), null);
+  assert.deepEqual(tipos(planoInterrompido('iniciar-v', 'mapa', o).passos), ['~', 'mapa']);
+  assert.equal(planoInterrompido('iniciar-v', 'mapa', o).cortar, false);
+});
+
+test('comando no meio: todo plano novo usa vídeos que existem', () => {
+  const CLIPES = ['iniciar', 'iniciar-v', 'mapa', ...NAVES, ...NAVES.map(n => n + '-v')];
+  for (const c of CLIPES) for (const d of DESTINOS) for (const t of [0, 5000]) {
+    const r = planoInterrompido(c, d, o, t);
+    if (!r) continue;
+    for (const x of clips(r.passos)) assert.ok(existsSync(new URL(`../videos/${x}.mp4`, import.meta.url)), `${c}→${d}: ${x}`);
+    assert.ok(r.passos.length > 0);
+  }
 });

@@ -107,18 +107,23 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     // ex.: já carregar o próximo vídeo — só depois que a camada antiga foi liberada (senão ela
     // seria apagada no meio do carregamento)
     if (opcoes.aoComecar) camadaLivre.then(() => { try { opcoes.aoComecar(); } catch (_) {} });
-    if (el.ended) return;
-    await esperarFim(el, clip, opcoes.antecedenciaMs || 0);
+    if (!el.ended) await esperarFim(el, clip, opcoes.antecedenciaMs || 0, opcoes.sinal);
+    // se o clipe foi cortado logo no começo, a camada antiga ainda pode estar sendo esvaziada:
+    // espera terminar para o próximo vídeo não ser carregado nela e apagado em seguida
+    await camadaLivre;
   }
 
   // espera 'ended'; só desiste se o vídeo ficar PARADO (sem avançar) por timeoutCarregarMs,
   // ou se passar de 3x a duração. Assim, rede lenta no 1º uso não derruba a sequência.
-  function esperarFim(el, clip, antecedenciaMs = 0) {
+  // sinal (opcional): quando o navegador recebe um comando novo, sinal.cortar() encerra a espera na hora
+  // (o vídeo continua tocando na tela até o próximo efeito tomar o lugar dele).
+  function esperarFim(el, clip, antecedenciaMs = 0, sinal = null) {
     return new Promise((res, rej) => {
+      if (sinal && sinal.cortado) return res();
       const dur = Number.isFinite(el.duration) ? el.duration * 1000 : 60000;
       const limite = performance.now() + dur * 3 + margemDuracaoMs;
       let ultimoT = el.currentTime, ultimoAvanco = performance.now();
-      const fim = (f, v) => { clearInterval(iv); el.removeEventListener('ended', aoFim); el.removeEventListener('error', aoErro); f(v); };
+      const fim = (f, v) => { clearInterval(iv); if (sinal) sinal.aoCortar = null; el.removeEventListener('ended', aoFim); el.removeEventListener('error', aoErro); f(v); };
       const aoFim = () => fim(res);
       const aoErro = () => fim(rej, new Error(`erro de mídia ao tocar ${clip} (${el.error?.code ?? '?'})`));
       const iv = setInterval(() => {
@@ -132,6 +137,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
       }, antecedenciaMs ? 40 : 500);
       el.addEventListener('ended', aoFim, { once: true });
       el.addEventListener('error', aoErro, { once: true });
+      if (sinal) sinal.aoCortar = () => fim(res);
     });
   }
 

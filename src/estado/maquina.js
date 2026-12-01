@@ -30,6 +30,7 @@
  *   nave Y:  nave X → [partículas, nave Y-v, nave X]; mapa → [partículas, nave Y-v, fade, mapa];
  *            99 → [partículas, nave Y-v, iniciar-v, fade, iniciar]
  *   Pedir o lugar onde já está não faz nada.
+ *   Comando dito durante um vídeo: veja planoInterrompido() (corta o vídeo e segue para o novo destino).
  *
  * NA OFICINA
  *   - Mudar a ordem dos vídeos ou trocar um efeito = mudar as listas dentro da função plano().
@@ -110,6 +111,57 @@ export function plano(atual, destino, opcoes = {}) {
   if (destino === 'mapa') return comP([P, clip(saida), F, clip('mapa')]);
   if (ehNave) return comP([P, clip(saida), clip(destino)]);
   return [];
+}
+
+/**
+ * COMANDO NO MEIO DE UMA SEQUÊNCIA: chega um destino novo enquanto o clipe `clipNaTela` está tocando
+ * (há `tocouMs` milissegundos). Responde o que fazer, sem esperar a sequência antiga terminar:
+ *   { cortar: true,  passos }  interrompe o clipe agora e segue `passos` a partir da imagem atual
+ *   { cortar: false, passos }  deixa o clipe terminar (ele é um voo de volta) e depois segue `passos`
+ *   null                       o comando não muda nada (ex.: "nave zero" fora do planeta)
+ * Regras:
+ *   - voo de entrada de uma nave (nave-XX): corta. Se a nave mal começou (até CEDO_MS), conta como
+ *     se ainda estivesse no mapa; senão, conta como já estando na nave (sai com partículas).
+ *   - mapa e planeta (iniciar): cortam e seguem as regras normais desses lugares.
+ *   - voos de volta (nave-XX-v, iniciar-v): não cortam; quando terminam, o app já está no mapa
+ *     (ou no planeta) e segue direto para o novo destino.
+ */
+export const CEDO_MS = 1000;
+export function planoInterrompido(clipNaTela, destino, opcoes = {}, tocouMs = Infinity) {
+  const { totalNaves = 32, particulas = true } = opcoes;
+  if (!destinoValido(destino, totalNaves) || !clipNaTela) return null;
+  const comP = passos => (particulas ? passos : passos.filter(p => p.tipo !== 'particulas'));
+  const corta = passos => (passos.length ? { cortar: true, passos } : null);
+  const depois = passos => (passos.length ? { cortar: false, passos } : null);
+  const ehNave = RE_NAVE.test(destino);
+
+  // voo de entrada numa nave
+  if (RE_NAVE.test(clipNaTela)) {
+    if (destino === clipNaTela) return null;                     // já está indo para lá
+    if (tocouMs < CEDO_MS) {                                     // ainda é a imagem do mapa
+      if (destino === 'mapa') return corta([F, clip('mapa')]);
+      return corta(plano('mapa', destino, opcoes));
+    }
+    return corta(plano(clipNaTela, destino, opcoes));
+  }
+  if (clipNaTela === 'mapa') return corta(plano('mapa', destino, opcoes));
+  if (clipNaTela === 'iniciar') {
+    if (destino === 'reiniciar') return null;                    // já está no planeta
+    return corta(plano('iniciar', destino, opcoes));
+  }
+  // voo de volta de uma nave: termina no enquadramento do mapa
+  if (clipNaTela.endsWith('-v') && clipNaTela !== 'iniciar-v') {
+    if (ehNave) return depois([clip(destino)]);
+    if (destino === 'mapa') return depois([F, clip('mapa')]);
+    if (destino === 'reiniciar') return depois([clip('iniciar-v'), F, clip('iniciar')]);
+    return null;
+  }
+  // voo de volta ao planeta: termina no planeta
+  if (clipNaTela === 'iniciar-v') {
+    if (destino === 'reiniciar') return null;
+    return depois(comP(plano('iniciar', destino, opcoes)));
+  }
+  return null;
 }
 
 /** estado final após executar o plano inteiro com sucesso */

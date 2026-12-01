@@ -49,6 +49,7 @@
       TAXA_AMOSTRAGEM: 16000,
       VOSK_CONF_MIN: 0.45,                 // confiança mínima por palavra (sem contar o "e"); 0.6 descartava comandos certos
       VOSK_JUNTAR_MS: 1500,                // junta um comando que o Vosk entregou em dois pedaços
+      VOSK_PARCIAL_MS: 300,                // aceita o comando pela parcial do Vosk se ficar igual por este tempo (0 = só o final)
       VOSK_BLOCO: 2048,                    // amostras por envio ao Vosk (128 ms a 16 kHz)
       VAD: {
         ATIVO: true,                       // detector de fala (Silero VAD): abaixa a trilha quando alguém fala
@@ -120,7 +121,7 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v21',
+      APP: 'naves-app-v22',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v1',
     },

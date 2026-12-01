@@ -34,7 +34,8 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 
 **Como falar**
 - Fale **"nave"** e depois o **número por extenso**, num tom normal, perto do celular. Exemplo: *"nave cinco"*.
-- Fale **um comando por vez** e espere a animação terminar. Se falar durante a animação, o app guarda o último comando e executa quando ela terminar.
+- Pode falar **a qualquer momento**, inclusive durante um vídeo ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. Só os voos de volta de uma nave (e de volta ao planeta) terminam antes, porque já levam ao mapa.
+- Repetir o mesmo comando enquanto o app já está indo para lá não reinicia nada.
 - Não precisa tocar em nada: o microfone fica sempre ouvindo. Quando alguém fala, a música abaixa sozinha para não atrapalhar.
 - O app só entende as frases da lista abaixo. Qualquer outra conversa perto do celular é ignorada.
 - Todos os comandos funcionam de qualquer tela: no planeta, no mapa ou dentro de outra nave.

@@ -6,26 +6,42 @@
  *   toca cada vídeo, faz o fade, as bordas ou as partículas, e atualiza onde o app está.
  *
  * DETALHES IMPORTANTES
- *   - busy (ocupado): enquanto uma sequência roda, um novo comando NÃO interrompe. O último comando
- *     dito fica guardado (pendente) e roda assim que a sequência termina.
+ *   - busy (ocupado): enquanto uma sequência roda, um comando novo NÃO espera ela acabar: o vídeo que
+ *     está tocando é cortado na hora e o app segue para o novo destino a partir da imagem atual
+ *     (regras em planoInterrompido(), no maquina.js). Só os voos de volta (nave-XX-v, iniciar-v) vão
+ *     até o fim, porque terminam no mapa/planeta e dali o app segue direto. Repetir o mesmo comando
+ *     enquanto o app já vai para lá não faz nada (quem repete porque achou que não foi ouvido não
+ *     reinicia a viagem).
  *   - Pré-carregamento: enquanto um vídeo toca, o próximo já carrega na outra camada do player,
  *     para a troca sair sem tela preta.
  *   - Se um vídeo falhar (arquivo faltando, erro), o app nunca fica travado: vai para o mapa.
  *
  * USO
  *   const nav = criarNavegador({ player, transicao, opcoesPlano, antecedenciaMs, fadeMs, bordasMs })
- *   nav.ir('mapa')  → 'ok' | 'ignorado' (já está lá / comando inválido) | 'na-fila' | 'falha'
+ *   nav.ir('mapa')  → 'ok' | 'ignorado' (já está lá / comando inválido) | 'ja-indo' | 'trocando' | 'na-fila' | 'falha'
  *   nav.estado()    → { atual, busy, desde }
  * ========================================================================== */
-import { plano, estadoAposClipe, ESTADO_INICIAL } from './maquina.js';
+import { plano, planoInterrompido, estadoAposClipe, ESTADO_INICIAL } from './maquina.js';
 
 export function criarNavegador({ player, transicao = null, opcoesPlano = {}, antecedenciaMs = 0, fadeMs = 700, bordasMs = 1800, log = console }) {
-  // atual = onde o app está; busy = executando agora; pendente = comando que chegou durante a execução.
+  // atual = onde o app está; busy = executando agora; pendente = comando para depois da sequência.
+  // destinoEmCurso = para onde a sequência atual vai; pedido = comando novo que chegou no meio dela.
+  // sinal = "botão de corte" do clipe que está tocando (null quando o clipe não pode ser cortado).
+  // naTela/inicioClip = qual clipe está na tela e desde quando (para decidir como sair dele).
   let atual = ESTADO_INICIAL, busy = false, desde = 0, pendente = null;
+  let destinoEmCurso = null, pedido = null, sinal = null, naTela = null, inicioClip = 0;
+
+  // Cria um sinal de corte: player.tocarPreparado() para de esperar o fim do vídeo quando cortar() é chamado.
+  function criarSinal() {
+    const sn = { cortado: false, aoCortar: null };
+    sn.cortar = () => { if (sn.cortado) return; sn.cortado = true; if (sn.aoCortar) sn.aoCortar(); };
+    return sn;
+  }
 
   // Percorre a lista de passos. Passos de efeito (partículas, fade, bordas) só ligam uma "bandeira";
   // o efeito acontece na hora de tocar o PRÓXIMO vídeo, porque ele precisa saber de qual vídeo para qual.
-  async function executar(passos) {
+  async function executar(passosIniciais) {
+    let passos = passosIniciais;
     let comParticulas = false, comFade = false, comBordas = false, proximo = null;
     for (let i = 0; i < passos.length; i++) {
       const passo = passos[i];
@@ -38,17 +54,29 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       // para as partículas ficarem centradas exatamente na troca
       const vemTransicao = transicao && passos[i + 1] && passos[i + 1].tipo === 'particulas' && passos[i + 2];
       const opc = { antecedenciaMs: vemTransicao ? antecedenciaMs : (vemFade ? fadeMs : 0) };
+      // Voos de volta (-v) sempre vão até o fim; os outros clipes podem ser cortados por um comando novo.
+      sinal = passo.clip.endsWith('-v') ? null : criarSinal();
+      if (sinal && pedido) sinal.cortar();          // o comando novo chegou durante o efeito: corta já
+      opc.sinal = sinal;
       // enquanto este clipe toca, o próximo já é carregado na outra camada (a troca sai sem espera)
       const vemCorte = passos[i + 1] && passos[i + 1].tipo === 'clip';      // próximo clipe sem efeito (corte direto)
       const seguinte = vemCorte ? passos[i + 1] : (vemTransicao || vemFade || vemBordas ? passos[i + 2] : null);
-      // Assim que este vídeo começar a tocar, já carrega o seguinte na camada de trás.
-      if (seguinte) opc.aoComecar = () => { proximo = player.prepararPrimeiroQuadro(seguinte.clip).catch(() => null); };
+      // Assim que este vídeo começar a tocar, já carrega o seguinte na camada de trás
+      // (a não ser que um comando novo já tenha cortado este clipe: aí o "seguinte" mudou).
+      const sinalDeste = sinal;
+      if (seguinte) opc.aoComecar = () => {
+        if (sinalDeste && sinalDeste.cortado) return;
+        proximo = player.prepararPrimeiroQuadro(seguinte.clip).catch(() => null);
+      };
+      // A partir daqui este clipe é o que está (ou vai estar) na tela.
+      naTela = passo.clip; inicioClip = performance.now();
       // Mapa → nave: as bordas do vídeo atual somem e revelam o próximo.
       if (comBordas) {
         // as bordas do vídeo atual esmaecem até o próximo (já tocando por trás) aparecer inteiro
         let el = proximo ? await proximo : null;
         proximo = null;
         if (!el || el.dataset.clip !== passo.clip) el = await player.prepararPrimeiroQuadro(passo.clip);
+        inicioClip = performance.now();
         await player.dissolverBordas(el, bordasMs);
         await player.tocarPreparado(el, opc);
         comBordas = false;
@@ -59,6 +87,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
         proximo = null;
         if (!el || el.dataset.clip !== passo.clip) el = await player.prepararPrimeiroQuadro(passo.clip);
         await player.esmaecerFrente(fadeMs);
+        inicioClip = performance.now();
         await player.clarear(el, fadeMs);
         await player.tocarPreparado(el, opc);
         comFade = false;
@@ -69,6 +98,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
         if (!el || el.dataset.clip !== passo.clip) el = await player.prepararPrimeiroQuadro(passo.clip);
         try { await transicao(player.quadroAtual(), el); }
         catch (e) { log.warn('[nav] transição falhou, seguindo sem partículas', e); }
+        inicioClip = performance.now();
         await player.tocarPreparado(el, opc);
         comParticulas = false;
       // Corte direto: o próximo já estava carregado, entra na hora.
@@ -77,13 +107,30 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
         let el = await proximo;
         proximo = null;
         if (!el || el.dataset.clip !== passo.clip) el = await player.prepararPrimeiroQuadro(passo.clip);
+        inicioClip = performance.now();
         await player.tocarPreparado(el, opc);
       } else {
+        inicioClip = performance.now();
         await player.tocar(passo.clip, opc);
       }
+      sinal = null;
       // Atualiza onde o app está (vídeos de retorno "-v" não são lugar de parada).
       const e = estadoAposClipe(passo.clip);
       if (e) atual = e;
+
+      // Chegou um comando novo enquanto este clipe tocava? Troca o resto do plano pelo caminho novo.
+      if (pedido) {
+        const novo = pedido; pedido = null;
+        const r = planoInterrompido(passo.clip, novo, opcoesPlano, performance.now() - inicioClip);
+        if (r) {
+          log.log(`[nav] comando no meio do caminho: ${destinoEmCurso} → ${novo} (a partir de ${passo.clip})`);
+          passos = r.passos; i = -1;
+          destinoEmCurso = novo; desde = Date.now();
+          comParticulas = comFade = comBordas = false;
+          continue;
+        }
+        pendente = novo;                            // não dá para trocar agora: roda no fim
+      }
     }
   }
 
@@ -99,10 +146,16 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
 
   // Ponto de entrada: pede o plano, marca ocupado, executa e, no fim, roda o comando que ficou na fila.
   async function ir(destino) {
-    if (busy) { pendente = destino; return 'na-fila'; }   // só o último comando vale
+    if (busy) {
+      // repetir o destino para onde o app já está indo não reinicia nada
+      if (destino === destinoEmCurso) return 'ja-indo';
+      pedido = destino;                             // só o último comando vale
+      if (sinal) sinal.cortar();                    // corta o clipe que está tocando (se ele permitir)
+      return 'trocando';
+    }
     const passos = plano(atual, destino, opcoesPlano);
     if (!passos.length) return 'ignorado';
-    busy = true; desde = Date.now();
+    busy = true; desde = Date.now(); destinoEmCurso = destino; pedido = null;
     try {
       await executar(passos);
       return 'ok';
@@ -110,7 +163,8 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       await recuperar(e);
       return 'falha';
     } finally {
-      busy = false;
+      busy = false; destinoEmCurso = null; sinal = null;
+      if (pedido) { pendente = pedido; pedido = null; }
       if (pendente) {
         const p = pendente; pendente = null;
         setTimeout(() => { ir(p).then(r => log.log(`[nav] comando da fila: ${p} (${r})`)); }, 0);
@@ -118,5 +172,5 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
     }
   }
 
-  return { ir, estado: () => ({ atual, busy, desde }) };
+  return { ir, estado: () => ({ atual, busy, desde, destino: destinoEmCurso, naTela }) };
 }

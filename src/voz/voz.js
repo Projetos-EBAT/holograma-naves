@@ -9,6 +9,10 @@
  *   - O VAD (vad.worker.js) não entende palavras; ele só avisa "começou/parou de falar", e isso
  *     é usado para abaixar a trilha sonora.
  *   - Todo texto aceito passa pelo normalizador e sai por onTexto(frase) para o main.js.
+ *   - O microfone fica ligado o tempo todo, inclusive durante vídeos e transições: nada aqui
+ *     depende do que está na tela.
+ *   - Para responder mais rápido, um comando completo e sem ambiguidade é aceito já pela
+ *     "parcial" do Vosk, sem esperar o silêncio do fim da frase (veja aoParcialVosk).
  *
  * USO
  *   const voz = criarVoz({ config, gramatica, normalizar })
@@ -54,7 +58,9 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   let pedaco = '', pedacoEm = 0;
   function aoResultadoVosk(m) {
     const r = m && m.result;
+    parcial = '';
     if (!r || !r.text || r.text === '[unk]') return;
+    if (jaEntregue(r.text)) return;
     const palavras = Array.isArray(r.result) ? r.result : [];
     if (palavras.some(p => p.word === '[unk]')) { log.log(`[voz] vosk com [unk]: "${r.text}"`); return; }
     // o conectivo "e" é curto e costuma vir com confiança baixa mesmo quando o número está certo: não conta
@@ -72,6 +78,42 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     log.log(`[voz] vosk pedaço guardado: "${r.text}"`);
   }
 
+  /* ---------- resultado parcial: aceitar o comando sem esperar o fim da frase ---------- */
+  // O Vosk só entrega o resultado "final" quando percebe silêncio depois da fala. Com a trilha
+  // sonora tocando ou barulho no ambiente, esse silêncio demora (às vezes 1 a 2 s), e parecia que o
+  // app não tinha ouvido. Enquanto a pessoa fala, ele também manda "parciais" (o que entendeu até agora).
+  // Se a parcial já é um comando completo, que não pode virar outro maior (ex.: "nave cinco"; mas
+  // "nave vinte" pode virar "nave vinte e um", então esse espera o final), e ficou igual por
+  // VOSK_PARCIAL_MS, o comando é entregue na hora. O final que chegar depois com o mesmo comando é ignorado.
+  // Por segurança só vale quando o detector de fala (VAD) confirma que alguém está falando.
+  const frasesGramatica = (gramatica || []).filter(g => g !== '[unk]');
+  const podeCrescer = txt => frasesGramatica.some(g => g.startsWith(txt + ' '));
+  let falando = false, fimFalaEm = 0;           // estado do VAD
+  let parcial = '', parcialDesde = 0;           // parcial atual e desde quando está igual
+  let entreguePorParcial = '', entregueEm = 0;  // último comando entregue antes do final
+
+  function aoParcialVosk(m) {
+    const txt = m && m.result && typeof m.result.partial === 'string' ? m.result.partial.trim() : '';
+    const agora = performance.now();
+    if (!txt) { parcial = ''; return; }
+    if (txt !== parcial) { parcial = txt; parcialDesde = agora; return; }
+    if (!(V.VOSK_PARCIAL_MS > 0) || agora - parcialDesde < V.VOSK_PARCIAL_MS) return;
+    if (est.vad !== 'ok' || !(falando || agora - fimFalaEm < 1500)) return;    // ninguém falando: ignora
+    if (txt.includes('[unk]') || !frasesGramatica.includes(txt) || podeCrescer(txt)) return;
+    const frase = normalizar(txt);
+    if (!frase || (frase === entreguePorParcial && agora - entregueEm < 3000)) return;
+    entreguePorParcial = frase; entregueEm = agora; pedaco = '';
+    entregar(txt, { fonte: 'vosk-parcial', conf: 1, segId: segAtual });
+  }
+  // true se o final é só a confirmação de um comando já entregue pela parcial
+  function jaEntregue(texto) {
+    const frase = normalizar(texto);
+    const repetido = frase && frase === entreguePorParcial && performance.now() - entregueEm < 3000;
+    if (repetido) log.log(`[voz] vosk final "${texto}" já entregue pela parcial`);
+    entreguePorParcial = ''; parcial = '';
+    return repetido;
+  }
+
   // Carrega o modelo de voz em português (≈ 32 MB) e cria o reconhecedor com a lista de comandos.
   async function iniciarVosk() {
     est.vosk = 'carregando';
@@ -81,6 +123,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     rec = new modeloVosk.KaldiRecognizer(TAXA, JSON.stringify(gramatica));
     rec.setWords(true);
     rec.on('result', aoResultadoVosk);
+    rec.on('partialresult', aoParcialVosk);
     est.vosk = 'ok';
   }
 
@@ -93,8 +136,8 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     vad.onmessage = ({ data: m }) => {
       if (m.tipo === 'pronto') est.vad = 'ok';
       else if (m.tipo === 'erro') { est.vad = 'erro'; log.warn('[voz] VAD falhou; seguindo só com Vosk', m.msg); }
-      else if (m.tipo === 'fala-inicio') { segAtual++; est.segmentos++; try { onFala(true); } catch (_) {} }
-      else if (m.tipo === 'fala-fim') { try { onFala(false); } catch (_) {} }
+      else if (m.tipo === 'fala-inicio') { falando = true; segAtual++; est.segmentos++; try { onFala(true); } catch (_) {} }
+      else if (m.tipo === 'fala-fim') { falando = false; fimFalaEm = performance.now(); try { onFala(false); } catch (_) {} }
     };
     vad.postMessage({ tipo: 'iniciar', modelo: URL_ABS(V.VAD.MODELO), cfg: V.VAD,
       ort: { mjs: URL_ABS(V.ORT.MJS), wasm: URL_ABS(V.ORT.WASM) } });
