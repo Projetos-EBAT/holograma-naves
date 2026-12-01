@@ -1,0 +1,229 @@
+# Holograma Naves do Conhecimento
+
+Aplicativo web (PWA) que transforma o celular num **holograma controlado por voz** das 32 Naves do
+Conhecimento do Rio de Janeiro. O celular fica deitado sob uma placa transparente inclinada (efeito
+*Pepper's ghost*): o fundo preto some e só a imagem parece flutuar no ar.
+
+Você fala "nave cinco", e o app mostra a nave 5. Você fala "mapa", e volta ao mapa. A tela não tem texto,
+botão nem menu, e depois de instalado o app **funciona sem internet**.
+
+---
+
+## Como usar
+
+### 1. Instalar no celular (uma vez, com internet)
+1. No **Chrome do Android**, abra o endereço do app no GitHub Pages
+   **https://projetos-ebat.github.io/holograma-naves/**
+2. Permita o **microfone** quando o Android perguntar. Isso acontece assim que o app abre.
+3. Espere o **anel azul externo** completar a volta. É o download dos vídeos para o modo offline (cerca de 780 MB),
+   então use Wi-Fi e deixe a tela ligada.
+4. Menu **⋮ → Instalar app** (ou "Adicionar à tela inicial").
+
+Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
+
+### 2. No dia a dia
+- Abra o app pelo ícone. Se aparecer a tela preta com o anel azul, toque em qualquer lugar dela: o navegador exige
+  um toque para liberar o som.
+- Deite o celular sob a placa refletora e fale os comandos.
+
+### 3. Comandos de voz
+
+**Como falar**
+- Fale **"nave"** e depois o **número por extenso**, num tom normal, perto do celular. Exemplo: *"nave cinco"*.
+- Fale **um comando por vez** e espere a animação terminar. Comandos ditos durante a transição são ignorados.
+- Não precisa tocar em nada: o microfone fica sempre ouvindo. Quando alguém fala, a música abaixa sozinha para não atrapalhar.
+- O app só entende as frases da lista abaixo. Qualquer outra conversa perto do celular é ignorada.
+- Todos os comandos funcionam de qualquer tela: no planeta, no mapa ou dentro de outra nave.
+
+**Comandos gerais**
+
+| Fale | O que acontece |
+|---|---|
+| "nave zero" | **Inicia**: toca a abertura com o planeta (`iniciar.mp4`) e, com um fade, entra no mapa (`mapa.mp4`), onde fica parado esperando o próximo comando |
+| "mapa" ou "nave mapa" | Mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
+| "nave noventa e nove" | **Encerra** e volta ao começo. No mapa: vai direto (sem partículas) para `iniciar-v.mp4` e, com um fade, para `iniciar.mp4`, que recomeça sozinho. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue direto para `iniciar-v.mp4` e o fade para `iniciar.mp4` |
+
+**Naves** (do mapa, as bordas do mapa esmaecem até surgir o retângulo da nave, sem partículas. As partículas só aparecem ao **sair** de uma nave: se já estiver numa nave e chamar outra, a atual explode em partículas, o retorno dela se forma com essas mesmas partículas e a nova nave entra em seguida)
+
+| Fale | Vai para | Vídeo |
+|---|---|---|
+| "nave um" | Nave 1: Campo Grande | `nave-01.mp4` |
+| "nave dois" | Nave 2: Engenhão | `nave-02.mp4` |
+| "nave três" | Nave 3: Irajá | `nave-03.mp4` |
+| "nave quatro" | Nave 4: Madureira | `nave-04.mp4` |
+| "nave cinco" | Nave 5: Nova Brasília | `nave-05.mp4` |
+| "nave seis" | Nave 6: Padre Miguel | `nave-06.mp4` |
+| "nave sete" | Nave 7: Pavuna | `nave-07.mp4` |
+| "nave oito" | Nave 8: Penha | `nave-08.mp4` |
+| "nave nove" | Nave 9: Realengo | `nave-09.mp4` |
+| "nave dez" | Nave 10: Santa Cruz | `nave-10.mp4` |
+| "nave onze" | Nave 11: Vila Aliança | `nave-11.mp4` |
+| "nave doze" | Nave 12: Triagem | `nave-12.mp4` |
+| "nave treze" | Nave 13: Jardim Palmares | `nave-13.mp4` |
+| "nave quatorze" (ou "nave catorze") | Nave 14: Paciência | `nave-14.mp4` |
+| "nave quinze" | Nave 15: Sepetiba | `nave-15.mp4` |
+| "nave dezesseis" | Nave 16: Beth Carvalho (Mangueira) | `nave-16.mp4` |
+| "nave dezessete" | Nave 17: Bonsucesso | `nave-17.mp4` |
+| "nave dezoito" | Nave 18: Circo Crescer e Viver | `nave-18.mp4` |
+| "nave dezenove" | Nave 19: Dendê | `nave-19.mp4` |
+| "nave vinte" | Nave 20: Honório Gurgel (Proença Rosa) | `nave-20.mp4` |
+| "nave vinte e um" | Nave 21: Lins de Vasconcelos | `nave-21.mp4` |
+| "nave vinte e dois" | Nave 22: Maré | `nave-22.mp4` |
+| "nave vinte e três" | Nave 23: Pedra de Guaratiba | `nave-23.mp4` |
+| "nave vinte e quatro" | Nave 24: Prazeres | `nave-24.mp4` |
+| "nave vinte e cinco" | Nave 25: Rio das Pedras | `nave-25.mp4` |
+| "nave vinte e seis" | Nave 26: Rocinha (Estrada da Gávea) | `nave-26.mp4` |
+| "nave vinte e sete" | Nave 27: Rocinha (Fala Roça) | `nave-27.mp4` |
+| "nave vinte e oito" | Nave 28: São Cristóvão | `nave-28.mp4` |
+| "nave vinte e nove" | Nave 29: Sepetiba | `nave-29.mp4` |
+| "nave trinta" | Nave 30: Tijuca | `nave-30.mp4` |
+| "nave trinta e um" | Nave 31: UERJ | `nave-31.mp4` |
+| "nave trinta e dois" | Nave 32: Vidigal | `nave-32.mp4` |
+
+Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *dezanove*.
+
+**Fluxo típico**
+1. *"nave zero"*: o planeta aparece.
+2. *"mapa"*: o mapa com todas as naves.
+3. *"nave doze"*: vai para a Nave 12. Depois *"nave trinta"* troca direto para a Nave 30.
+4. *"nave noventa e nove"*: encerra e volta ao planeta.
+
+**Se um comando não funcionar**
+- Espere a transição acabar e repita, falando um pouco mais devagar.
+- Confira se o microfone está liberado. Se não estiver, toque no cadeado ao lado do endereço, depois em Permissões → Microfone → Permitir.
+- Para testar sem falar, no PC: F12 → Console → `goto('nave cinco')`.
+
+---
+
+## Tecnologias
+
+Tudo roda **dentro do celular**: nenhuma chamada a servidor, CDN ou API depois da instalação.
+
+| Parte | Tecnologia |
+|---|---|
+| Reconhecimento de voz | [Vosk](https://alphacephei.com/vosk/) (`vosk-browser` 0.0.8, WebAssembly) com o modelo `vosk-model-small-pt-0.3` e **gramática fechada** (só as frases dos comandos), confiança mínima por palavra |
+| Detector de fala | [Silero VAD v5](https://github.com/snakers4/silero-vad) no [ONNX Runtime Web](https://onnxruntime.ai/) (WASM): abaixa a trilha sonora enquanto alguém fala |
+| Captura de áudio | Web Audio API + **AudioWorklet** (reamostragem para 16 kHz) |
+| Transição | [Three.js](https://threejs.org/) r187 com *shaders* GLSL próprios: no instante da troca, o próprio vídeo (ao vivo) se quebra do centro para as bordas em ~1.760 cacos e 7 mil pontos de poeira de luz que se espalham para todos os lados até a moldura; depois os mesmos pedaços voltam de onde pararam, pelo caminho inverso, e se encaixam formando o próximo vídeo (3,2 s no total) |
+| Partículas da margem | Canvas 2D, girando em volta do vídeo na área escura |
+| Vídeo | Duas camadas `<video>` alternadas (sem quadro preto entre vídeos), vinheta escura nos vídeos claros |
+| Offline e instalação | **PWA**: Service Worker com 3 caches versionados (app, modelos, vídeos), suporte a `Range` para vídeo, `storage.persist()` |
+| Quiosque | Tela cheia, Wake Lock (tela sempre ligada), watchdog que reinicia a voz se o microfone parar |
+| Código | JavaScript puro (módulos ES), HTML e CSS, **sem etapa de build** |
+| Testes | `node --test` (máquina de estados e normalizador de números falados) |
+
+### Estrutura
+
+```
+index.html              tela (2 vídeos, partículas, vinheta, tela de toque)
+config.js               todas as constantes: voz, holograma, partículas, trilha, cache
+sw.js                   service worker (offline)
+manifest.webmanifest    instalação do PWA (nome, ícones, tela cheia)
+icons/                  ícones do app instalado (gerados de src/imagem/Icon_Planeta.png) e miniatura de compartilhar
+src/
+  main.js               liga tudo
+  comum/intencoes.js    frases de comando → destino; gera a gramática do Vosk
+  estado/               máquina de estados (pura) e navegador
+  video/player.js       troca de vídeos em 2 camadas
+  visual/               partículas (Three.js) e partículas da margem
+  voz/                  microfone, Vosk, VAD, normalizador de números
+  audio/trilha.js       trilha sonora que abaixa durante a fala
+  pwa/                  quiosque (permissões, tela cheia, watchdog) e download para o cache
+  qa.js                 atalhos de teste no console
+  imagem/               imagens originais: Favicon.ico (aba do navegador), Icon_Planeta.png, thumbnail.png
+lib/                    Vosk, Three.js e ONNX Runtime (cópias locais)
+model/                  modelo Vosk em português e Silero VAD
+videos/                 iniciar, iniciar-v, mapa, nave-01 … nave-32 (+ versões -v de saída)
+audio/trilhaSonora.mp3  trilha instrumental
+tests/                  testes automáticos
+servidor.py             servidor local para testar no PC
+renomear-videos.sh      renomeia vídeos novos para o padrão nave-NN.mp4
+```
+
+---
+
+## Ajustes (em `config.js`)
+
+| Quer… | Mude |
+|---|---|
+| Vídeo maior ou menor na tela | `HOLOGRAMA.ESCALA` (0.72 = 72%) |
+| Espelhar a imagem (o reflexo inverte) | `HOLOGRAMA.ESPELHAR`: `'horizontal'`, `'vertical'` ou `'nenhum'` |
+| Girar conforme a posição do celular | `HOLOGRAMA.GIRAR`: 0, 90, 180 ou 270 |
+| Bordas escuras mais fortes ou mais finas | `HOLOGRAMA.VINHETA.INTENSIDADE` e `RAIO_LIVRE` |
+| Mais ou menos partículas na margem | `HOLOGRAMA.MARGEM.QUANTIDADE` |
+| Volume da música | `TRILHA.VOLUME` e `TRILHA.VOLUME_DURANTE_FALA` |
+| Voz mais ou menos exigente | `VOZ.VOSK_CONF_MIN` (0.6 = padrão) |
+
+**Sempre que mudar algum arquivo do app**, aumente `CACHE_VERSOES.APP` (ex.: `naves-app-v6` → `naves-app-v7`) para o
+celular buscar a versão nova. Ao trocar a trilha, aumente `CACHE_VERSOES.MODELOS`. Ao trocar vídeos, aumente
+`CACHE_VERSOES.VIDEOS` (isso faz baixar todos os vídeos de novo).
+
+---
+
+## Publicar no GitHub Pages
+
+1. Envie a pasta para um repositório no GitHub **usando git ou o GitHub Desktop**. Pelo site não dá, porque o
+   envio pelo navegador recusa arquivos acima de 25 MB, e dois arquivos aqui são maiores
+   (`model/vosk-model-small-pt-0.3.tar.gz` e `lib/ort/ort-wasm-simd-threaded.asyncify.wasm`). Nenhum passa de 50 MB.
+   ```
+   git init
+   git add .
+   git commit -m "Holograma Naves do Conhecimento"
+   git branch -M main
+   git remote add origin https://github.com/Projetos-EBAT/holograma-naves.git
+   git push -u origin main
+   ```
+   Se o envio cair no meio (são ~780 MB), rode antes `git config http.postBuffer 524288000` e tente de novo.
+2. No repositório: **Settings → Pages → Build and deployment → Source: Deploy from a branch**,
+   branch `main`, pasta `/ (root)`, **Save**.
+3. Em alguns minutos o endereço aparece no topo dessa página (https://projetos-ebat.github.io/holograma-naves/). Ele já é HTTPS, então microfone, instalação e modo
+   offline funcionam sem nenhuma configuração extra no celular.
+4. **Miniatura ao compartilhar o link** (WhatsApp, LinkedIn etc.): o `index.html` já aponta para o endereço do
+   Pages. Se o repositório mudar de nome ou de dono, troque as 4 ocorrências desse endereço no `index.html`,
+   porque as redes sociais só aceitam a imagem com o endereço completo. Para conferir, cole o link no
+   [Post Inspector do LinkedIn](https://www.linkedin.com/post-inspector/). O WhatsApp guarda a miniatura antiga
+   por um tempo; teste mandando o link com um `?1` no final.
+
+Observações:
+- O arquivo `.nojekyll` faz o GitHub servir os arquivos exatamente como estão. Não apague.
+- O GitHub Pages aceita sites de até 1 GB e cerca de 100 GB de tráfego por mês. Cada instalação baixa ~780 MB,
+  então dá para umas 120 instalações por mês. Depois de instalado, o app não usa mais a internet.
+- Para atualizar: mude os arquivos, aumente `CACHE_VERSOES.APP`, faça `git push`. No celular, abra o app com
+  internet e feche e abra de novo.
+
+## Testar no PC
+
+```
+python servidor.py
+```
+Abra `http://localhost:8080` no Chrome. No console: `goto('nave cinco')`, `goto('mapa')`, `saude()`,
+`rotaCompleta()`, `relatorioCache()`. Testes automáticos: `node --test`.
+Mais detalhes (celular pela rede local, cabo USB, offline) em [`COMO_TESTAR.md`](COMO_TESTAR.md).
+
+---
+
+## Créditos
+
+Este projeto foi desenvolvido pelo **Claude** (Anthropic), junto com a experiência de duas pessoas:
+
+- **Iara**, que começou a programação com o modelo **Vosk** usando a versão gratuita do Claude, intercalando com
+  ajustes manuais, e que **escolheu a trilha sonora**.
+  LinkedIn: _(em breve)_
+- **Marina**, responsável pela **idealização**, pela **criação dos vídeos no Google Earth** e pela continuação do
+  código-base da Iara junto com o **Claude Pro**. Foi dela também a sugestão de adicionar uma trilha sonora.
+  LinkedIn: [linkedin.com/in/marinamicas](https://www.linkedin.com/in/marinamicas/)
+
+Nós duas estamos fazendo este aplicativo como **projeto final do curso** da
+[Escola Brasileira de Arte e Tecnologia (EBAT), polo Rio de Janeiro](https://ebat.com.br/rio/).
+
+No site [O Entrelaçamento Quântico](https://projetos-ebat.github.io/O-Entrelacamento-Quantico/), a Marina reuniu
+todos os trabalhos que desenvolveu no curso. Falta apenas este projeto, que entra lá quando for finalizado.
+
+Tivemos muita sintonia no desenvolvimento. 💙
+
+### Terceiros
+- Imagens dos vídeos: **Google Earth**.
+- [vosk-browser](https://github.com/ccoreilly/vosk-browser) e modelo [vosk-model-small-pt-0.3](https://alphacephei.com/vosk/models) (Apache 2.0).
+- [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
+- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT).
+- [Three.js](https://github.com/mrdoob/three.js) (MIT).

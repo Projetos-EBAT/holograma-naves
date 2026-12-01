@@ -6,175 +6,108 @@
 <meta name="theme-color" content="#000000">
 <title>Naves do Conhecimento</title>
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Holograma das Naves do Conhecimento do Rio de Janeiro, controlado por voz e 100% offline.">
+<link rel="icon" href="src/imagem/Favicon.ico" sizes="any">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- miniatura ao compartilhar o link (WhatsApp, LinkedIn, Facebook, X).
+     Os robôs dessas redes exigem endereço COMPLETO (o do GitHub Pages) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Naves do Conhecimento">
+<meta property="og:title" content="Naves do Conhecimento">
+<meta property="og:description" content="Holograma das Naves do Conhecimento do Rio de Janeiro, controlado por voz.">
+<meta property="og:url" content="https://projetos-ebat.github.io/holograma-naves/">
+<meta property="og:image" content="https://projetos-ebat.github.io/holograma-naves/icons/compartilhar.jpg">
+<meta property="og:image:secure_url" content="https://projetos-ebat.github.io/holograma-naves/icons/compartilhar.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="870">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="Planeta Terra no espaço">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Naves do Conhecimento">
+<meta name="twitter:description" content="Holograma das Naves do Conhecimento do Rio de Janeiro, controlado por voz.">
+<meta name="twitter:image" content="https://projetos-ebat.github.io/holograma-naves/icons/compartilhar.jpg">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
-  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain;
-          background: #000; opacity: 0; pointer-events: none; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none;
+               -webkit-user-select: none; user-select: none; touch-action: none; }
+
+  /* partículas da margem escura (tela toda, atrás do palco) */
+  #margem { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+
+  /* palco do holograma: gira/espelha tudo junto (valores vêm de config.js → HOLOGRAMA) */
+  #palco { position: fixed; left: 50%; top: 50%; width: 100vw; height: 100vh; z-index: 1;
+           transform: translate(-50%, -50%) rotate(var(--girar, 0deg)) scale(var(--espelho-x, 1), var(--espelho-y, 1));
+           container-type: size; pointer-events: none; }
+  #palco.deitado { width: 100vh; height: 100vw; }           /* GIRAR = 90 ou 270 */
+
+  /* área do vídeo: 16:9, menor que a tela, com a borda sumindo em degradê */
+  #area { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+          width: min(calc(100cqw * var(--escala, .72)), calc(100cqh * var(--escala, .72) * 16 / 9));
+          aspect-ratio: 16 / 9; overflow: hidden;
+          --b: calc(var(--borda, .07) * 100%);
+          -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--b), #000 calc(100% - var(--b)), transparent),
+                              linear-gradient(to bottom, transparent, #000 var(--b), #000 calc(100% - var(--b)), transparent);
+          -webkit-mask-composite: source-in;
+                  mask-image: linear-gradient(to right, transparent, #000 var(--b), #000 calc(100% - var(--b)), transparent),
+                              linear-gradient(to bottom, transparent, #000 var(--b), #000 calc(100% - var(--b)), transparent);
+                  mask-composite: intersect; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+          background: #000; opacity: 0; filter: var(--filtro, none); }
   video.on { opacity: 1; }
-  #start { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center;
-           justify-content: center; background: #000; color: #fff; font: 20px system-ui;
-           cursor: pointer; text-align: center; }
+  /* mapa → nave: o mapa some das bordas para o centro (raio animado), revelando a nave por trás */
+  @property --dissolver { syntax: '<number>'; inherits: false; initial-value: 1.45; }
+  video.dissolvendo {
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 calc((var(--dissolver) - .45) * 100%), transparent calc(var(--dissolver) * 100%));
+            mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 calc((var(--dissolver) - .45) * 100%), transparent calc(var(--dissolver) * 100%)); }
+  /* vinheta: escurece as bordas dos vídeos claros (mapa/naves) para o preto "sumir" na placa */
+  #vinheta { position: absolute; inset: 0; z-index: 2147482000; pointer-events: none; opacity: 0;
+             transition: opacity .6s ease;
+             background: radial-gradient(ellipse 50% 50% at 50% 50%,
+                         transparent calc(var(--v-raio, .42) * 100%),
+                         rgba(0,0,0, calc(var(--v-forca, .92) * .55)) calc((var(--v-raio, .42) + (1 - var(--v-raio, .42)) * .5) * 100%),
+                         rgba(0,0,0, var(--v-forca, .92)) 100%); }
+  /* naves: contorno retangular esfumaçado, mais largo à esquerda (o quadro de informações fica à direita) */
+  #vinheta.ret { background:
+      linear-gradient(to right, rgba(0,0,0, var(--v-forca, .92)) 0, rgba(0,0,0, calc(var(--v-forca, .92) * .45)) calc(var(--v-esq, .24) * 45%), transparent calc(var(--v-esq, .24) * 100%)),
+      linear-gradient(to left,   rgba(0,0,0, var(--v-forca, .92)) 0, transparent calc(var(--v-borda, .06) * 100%)),
+      linear-gradient(to bottom, rgba(0,0,0, var(--v-forca, .92)) 0, transparent calc(var(--v-borda, .06) * 160%)),
+      linear-gradient(to top,    rgba(0,0,0, var(--v-forca, .92)) 0, transparent calc(var(--v-borda, .06) * 160%)); }
+  #vinheta.on { opacity: 1; }
+  /* partículas da transição: cobrem o palco todo (vão até a moldura), fundo transparente */
+  #particulas { position: absolute; inset: 0; width: 100%; height: 100%; display: none;
+                z-index: 3; pointer-events: none; }
+
+  /* tela de toque sem texto: anel pulsante; o arco externo mostra o progresso do download offline */
+  #start { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center;
+           justify-content: center; background: #000; cursor: pointer; transition: opacity .4s;
+           --progresso: 0; }
+  #start.saindo { opacity: 0; }
+  #start .anel { width: 22vmin; height: 22vmin; border-radius: 50%;
+                 border: .6vmin solid rgba(0, 220, 255, .85);
+                 box-shadow: 0 0 4vmin rgba(0, 200, 255, .5), inset 0 0 3vmin rgba(0, 200, 255, .35);
+                 animation: pulso 2.2s ease-in-out infinite; }
+  #start .progresso { position: absolute; width: 30vmin; height: 30vmin; border-radius: 50%;
+                      background: conic-gradient(rgba(0, 220, 255, .35) calc(var(--progresso) * 360deg), transparent 0);
+                      -webkit-mask: radial-gradient(circle, transparent 63%, #000 64%, #000 67%, transparent 68%);
+                              mask: radial-gradient(circle, transparent 63%, #000 64%, #000 67%, transparent 68%); }
+  @keyframes pulso { 0%, 100% { transform: scale(.88); opacity: .55; } 50% { transform: scale(1); opacity: 1; } }
 </style>
 </head>
 <body>
-<video id="a" playsinline preload="auto"></video>
-<video id="b" playsinline preload="auto"></video>
-<div id="start">Toque para iniciar</div>
+<canvas id="margem"></canvas>
+<div id="palco">
+  <div id="area">
+    <video id="a" playsinline preload="auto"></video>
+    <video id="b" playsinline preload="auto"></video>
+    <div id="vinheta"></div>
+  </div>
+  <canvas id="particulas"></canvas>
+</div>
+<div id="start" aria-label="Toque para iniciar"><div class="progresso"></div><div class="anel"></div></div>
 
+<script src="config.js"></script>
 <script src="lib/vosk.js"></script>
-<script>
-/* ---------- Configuração ---------- */
-const TOTAL_NAVES = 32;                       // deve ser igual ao do sw.js
-const MODEL_URL = 'model/vosk-model-small-pt-0.3.tar.gz';
-
-/* ---------- Nomes dos arquivos ---------- */
-const pad = n => String(n).padStart(2, '0');
-const clipIda   = n => `nave-${pad(n)}`;      // mapa -> estação
-const clipVolta = n => `nave-${pad(n)}-v`;    // estação -> mapa
-const src = clip => `videos/${clip}.mp4`;     // também: iniciar, iniciar-v, mapa
-
-/* ---------- Números por extenso ---------- */
-const UNID = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove',
-  'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
-function extenso(n) {
-  if (n < 20) return UNID[n];
-  const dez = n < 30 ? 'vinte' : 'trinta';
-  return n % 10 ? `${dez} e ${UNID[n % 10]}` : dez;
-}
-
-/* frase reconhecida -> destino ('mapa' ou número da nave) */
-const COMANDOS = new Map();
-COMANDOS.set('mapa', 'mapa');
-COMANDOS.set('nave mapa', 'mapa');
-COMANDOS.set('iniciar', 'inicio');
-COMANDOS.set('iniciar zero', 'inicio');
-COMANDOS.set('nave zero', 'inicio');
-for (let n = 1; n <= TOTAL_NAVES; n++) {
-  COMANDOS.set('nave ' + extenso(n), n);
-  if (n === 14) COMANDOS.set('nave quatorze', n);
-  if (n === 16) COMANDOS.set('nave dezasseis', n);
-  if (n === 17) COMANDOS.set('nave dezassete', n);
-  if (n === 19) COMANDOS.set('nave dezanove', n);
-}
-const GRAMMAR = [...COMANDOS.keys(), '[unk]'];
-
-/* ---------- Player: 2 camadas de vídeo ---------- */
-const $ = id => document.getElementById(id);
-const layers = [$('a'), $('b')];
-let front = 0, z = 1;
-let estado = 'inicio';          // 'inicio' | 'mapa' | número da nave
-let busy = false;
-
-const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: true }));
-const ready = el => new Promise((res, rej) => {
-  if (el.readyState >= 3) return res();
-  el.addEventListener('canplaythrough', res, { once: true });
-  el.addEventListener('error', () => rej(new Error('Erro ao carregar ' + el.src)), { once: true });
-});
-const frames = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
-
-async function init() {
-  const v = layers[front];
-  v.src = src('iniciar') + '#t=0.001';   // "início" parado no primeiro frame
-  v.load();
-  await ready(v);
-  v.classList.add('on');
-}
-
-/* Toca um clipe na camada de trás, troca e espera terminar.
-   Ao terminar, o vídeo fica parado no último frame. */
-async function tocar(clip) {
-  const velho = layers[front], novo = layers[1 - front];
-  novo.src = src(clip);
-  novo.load();
-  await ready(novo);
-  novo.currentTime = 0;
-  await novo.play();
-  novo.style.zIndex = ++z;
-  novo.classList.add('on');
-  await frames(2);                        // garante que o novo já está pintado
-  velho.classList.remove('on');
-  velho.pause(); velho.removeAttribute('src'); velho.load();
-  front = 1 - front;
-  if (!novo.ended) await once(novo, 'ended');
-}
-
-/* Quais clipes tocar para ir do estado atual ao destino */
-function plano(destino) {
-  if (estado === destino) return [];
-  // Da tela inicial só se vai para o mapa: globo -> mapa, e o vídeo do mapa roda
-  if (estado === 'inicio') return destino === 'mapa' ? ['iniciar', 'mapa'] : [];
-
-  const seq = [];
-  if (typeof estado === 'number') seq.push(clipVolta(estado));   // sai da estação atual
-
-  if (destino === 'inicio') seq.push('iniciar-v');               // volta ao globo
-  else if (destino === 'mapa') seq.push('mapa');                 // vídeo do mapa, depois fica estático
-  else seq.push(clipIda(destino));                               // entra na nova estação
-  return seq;
-}
-function estadoDoClip(clip) {
-  if (clip === 'iniciar-v') return 'inicio';
-  if (clip === 'iniciar' || clip === 'mapa' || clip.endsWith('-v')) return 'mapa';
-  return Number(clip.slice(5));                                  // 'nave-02' -> 2
-}
-
-async function ir(destino) {
-  if (busy) return;                       // comandos durante a animação são ignorados
-  const seq = plano(destino);
-  if (!seq.length) return;
-  busy = true;
-  try {
-    for (const clip of seq) {
-      await tocar(clip);
-      estado = estadoDoClip(clip);
-    }
-  } catch (e) {
-    console.error('Falha na navegação', e);
-  } finally {
-    busy = false;
-  }
-}
-
-/* ---------- Voz (Vosk, 100% offline) ---------- */
-function onTexto(texto) {
-  texto = (texto || '').trim();
-  if (!texto || texto === '[unk]') return;
-  const destino = COMANDOS.get(texto);
-  console.log('ouvi:', texto, '->', destino === undefined ? 'ignorado' : destino, '| estado:', estado);
-  if (destino !== undefined) ir(destino);
-}
-window.goto = t => onTexto(t);   // teste pelo console: goto('nave dois')
-
-async function iniciarVoz() {
-  const model = await Vosk.createModel(MODEL_URL);
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
-  });
-  const ac = new AudioContext();
-  const rec = new model.KaldiRecognizer(ac.sampleRate, JSON.stringify(GRAMMAR));
-  rec.on('result', m => onTexto(m.result && m.result.text));
-  const mic = ac.createMediaStreamSource(stream);
-  const node = ac.createScriptProcessor(4096, 1, 1);
-  node.onaudioprocess = e => { try { rec.acceptWaveform(e.inputBuffer); } catch (_) {} };
-  mic.connect(node);
-  node.connect(ac.destination);
-}
-
-/* ---------- Boot ---------- */
-async function boot() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-  await init();
-}
-boot();
-
-$('start').addEventListener('click', async () => {
-  $('start').remove();
-  try { await document.documentElement.requestFullscreen(); } catch (_) {}
-  try { await navigator.wakeLock.request('screen'); } catch (_) {}
-  iniciarVoz().catch(e => console.error('Voz falhou', e));
-}, { once: true });
-</script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

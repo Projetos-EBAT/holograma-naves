@@ -1,0 +1,148 @@
+/* src/voz/voz.js — pipeline de voz híbrido (contrato §2.4).
+ *
+ *  microfone ─► AudioWorklet (16 kHz) ─┬─► Vosk (gramática fechada, setWords, confiança mínima)
+ *                                       └─► Silero VAD (worker) ─► onFala(true/false): abaixa a trilha sonora
+ *  Tudo passa por normalizar() e só sai por onTexto(fraseCanonica, { fonte, conf, segId }).
+ *
+ *  criarVoz({ config, gramatica, normalizar, log })
+ *    .iniciar({ onTexto, onFala?, audioContext? })  → Promise   (chamar depois do toque; audioContext criado no gesto)
+ *    .reiniciar()                           → Promise   (watchdog)
+ *    .parar()
+ *    .saude()  → { ultimoAudioMs, vosk, vad, segmentos, aceitos, audioContext }
+ */
+
+const URL_ABS = rel => new URL(rel, document.baseURI).href;
+
+export function criarVoz({ config, gramatica, normalizar, log = console }) {
+  const V = config.VOZ;
+  const TAXA = 16000;
+  const est = { vosk: 'parado', vad: 'parado', ultimoAudio: 0, segmentos: 0, aceitos: 0 };
+
+  let onTexto = () => {};
+  let onFala = () => {};               // (falando: boolean) — usado para abaixar a trilha sonora
+  let ac = null, stream = null, fonte = null, no = null;
+  let modeloVosk = null, rec = null, vad = null;
+
+  let blocoVosk = new Float32Array(V.VOSK_BLOCO), posVosk = 0;
+  let segAtual = 0;                    // segmentos de fala detectados pelo VAD
+
+  function entregar(textoBruto, meta) {
+    const frase = normalizar(textoBruto);
+    if (!frase) { log.log(`[voz] ${meta.fonte} descartado: "${textoBruto}"`); return false; }
+    est.aceitos++;
+    log.log(`[voz] ${meta.fonte} aceito: "${textoBruto}" → ${frase} (conf ${meta.conf.toFixed(2)}, seg ${meta.segId})`);
+    try { onTexto(frase, meta); } catch (e) { log.error('[voz] onTexto falhou', e); }
+    return true;
+  }
+
+  /* ---------- Vosk ---------- */
+  function aoResultadoVosk(m) {
+    const r = m && m.result;
+    if (!r || !r.text || r.text === '[unk]') return;
+    const palavras = Array.isArray(r.result) ? r.result : [];
+    const confMin = palavras.length ? Math.min(...palavras.map(p => p.conf ?? 0)) : 0;
+    if (palavras.some(p => p.word === '[unk]')) { log.log(`[voz] vosk com [unk]: "${r.text}"`); return; }
+    if (confMin < V.VOSK_CONF_MIN) { log.log(`[voz] vosk conf baixa ${confMin.toFixed(2)}: "${r.text}"`); return; }
+    entregar(r.text, { fonte: 'vosk', conf: confMin, segId: segAtual });
+  }
+
+  async function iniciarVosk() {
+    est.vosk = 'carregando';
+    // endereço absoluto: o worker do Vosk resolve caminhos relativos a partir da raiz do domínio,
+    // o que quebra quando o app está numa subpasta (ex.: GitHub Pages /nome-do-repositorio/)
+    if (!modeloVosk) modeloVosk = await Vosk.createModel(URL_ABS(V.MODELO_VOSK));
+    rec = new modeloVosk.KaldiRecognizer(TAXA, JSON.stringify(gramatica));
+    rec.setWords(true);
+    rec.on('result', aoResultadoVosk);
+    est.vosk = 'ok';
+  }
+
+  /* ---------- VAD (detector de fala) ---------- */
+  function iniciarVad() {
+    if (!V.VAD.ATIVO) return;
+    est.vad = 'carregando';
+    vad = new Worker(new URL('./vad.worker.js', import.meta.url), { type: 'module' });
+    vad.onmessage = ({ data: m }) => {
+      if (m.tipo === 'pronto') est.vad = 'ok';
+      else if (m.tipo === 'erro') { est.vad = 'erro'; log.warn('[voz] VAD falhou; seguindo só com Vosk', m.msg); }
+      else if (m.tipo === 'fala-inicio') { segAtual++; est.segmentos++; try { onFala(true); } catch (_) {} }
+      else if (m.tipo === 'fala-fim') { try { onFala(false); } catch (_) {} }
+    };
+    vad.postMessage({ tipo: 'iniciar', modelo: URL_ABS(V.VAD.MODELO), cfg: V.VAD,
+      ort: { mjs: URL_ABS(V.ORT.MJS), wasm: URL_ABS(V.ORT.WASM) } });
+  }
+
+  /* ---------- áudio ---------- */
+  function aoQuadro({ data: { amostras, fim } }) {
+    est.ultimoAudio = performance.now();
+    if (vad && est.vad === 'ok') vad.postMessage({ tipo: 'quadro', amostras: amostras.slice(), fim });
+    if (rec) {
+      let i = 0;
+      while (i < amostras.length) {
+        const n = Math.min(amostras.length - i, blocoVosk.length - posVosk);
+        blocoVosk.set(amostras.subarray(i, i + n), posVosk); posVosk += n; i += n;
+        if (posVosk === blocoVosk.length) {
+          try { rec.acceptWaveformFloat(blocoVosk, TAXA); } catch (_) {}
+          blocoVosk = new Float32Array(V.VOSK_BLOCO); posVosk = 0;
+        }
+      }
+    }
+  }
+
+  async function iniciarAudio() {
+    if (!ac) ac = new AudioContext();
+    if (ac.state === 'suspended') await ac.resume().catch(() => {});
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    });
+    await ac.audioWorklet.addModule(new URL('./captura.worklet.js', import.meta.url));
+    fonte = ac.createMediaStreamSource(stream);
+    no = new AudioWorkletNode(ac, 'captura-16k', { numberOfInputs: 1, numberOfOutputs: 0 });
+    no.port.onmessage = aoQuadro;
+    fonte.connect(no);
+    est.ultimoAudio = performance.now();
+  }
+
+  function pararAudio() {
+    try { fonte && fonte.disconnect(); } catch (_) {}
+    try { no && (no.port.onmessage = null, no.disconnect()); } catch (_) {}
+    stream && stream.getTracks().forEach(t => t.stop());
+    fonte = no = stream = null;
+  }
+
+  async function iniciar(opts = {}) {
+    onTexto = opts.onTexto || onTexto;
+    onFala = opts.onFala || onFala;
+    if (opts.audioContext) ac = opts.audioContext;
+    await iniciarAudio();                 // primeiro o microfone (ainda dentro do contexto do gesto)
+    iniciarVad();                         // o VAD carrega em paralelo, sem bloquear o Vosk
+    await iniciarVosk();
+    log.log('[voz] pronta (Vosk). VAD:', est.vad);
+  }
+
+  async function reiniciar() {
+    log.warn('[voz] reiniciando captura de áudio');
+    pararAudio();
+    if (ac && ac.state !== 'running') await ac.resume().catch(() => {});
+    await iniciarAudio();
+  }
+
+  function parar() {
+    pararAudio();
+    try { rec && rec.remove(); } catch (_) {}
+    vad && vad.terminate();
+    rec = vad = null;
+    est.vosk = est.vad = 'parado';
+  }
+
+  function saude() {
+    return { ultimoAudioMs: est.ultimoAudio ? Math.round(performance.now() - est.ultimoAudio) : Infinity,
+      vosk: est.vosk, vad: est.vad, segmentos: est.segmentos, aceitos: est.aceitos,
+      audioContext: ac ? ac.state : 'nenhum' };
+  }
+
+  // para testes: injeta texto como se viesse de um motor (passa pelo normalizador)
+  function simular(texto, fonte = 'console') { return entregar(texto, { fonte, conf: 1, segId: segAtual }); }
+
+  return { iniciar, reiniciar, parar, saude, simular };
+}

@@ -1,65 +1,137 @@
-const CACHE = 'naves-v2';
-const TOTAL_NAVES = 32;                 // deve ser igual ao do index.html
-
-const CORE = [
-  './', 'index.html', 'manifest.webmanifest',
-  'lib/vosk.js', 'model/vosk-model-small-pt-0.3.tar.gz',
-  'icons/icon-192.png', 'icons/icon-512.png'
-];
-
-const pad = n => String(n).padStart(2, '0');
-const VIDEOS = ['iniciar', 'iniciar-v', 'mapa'];
-for (let n = 1; n <= TOTAL_NAVES; n++) VIDEOS.push(`nave-${pad(n)}`, `nave-${pad(n)}-v`);
-const VIDEO_URLS = VIDEOS.map(n => `videos/${n}.mp4`);   // 3 + TOTAL_NAVES*2 vídeos
+/* sw.js — service worker do Holograma Naves (offline completo).
+ * - 3 caches versionados separadamente (config.js → CACHE_VERSOES): app, modelos, vídeos.
+ *   Mudar o app NÃO baixa de novo os ~700 MB de vídeos.
+ * - Instalação: app + modelos obrigatórios. Vídeos e trilha sonora são baixados pela página
+ *   (src/pwa/cache.js), um por vez, sem estourar o tempo de vida do SW.
+ * - Range 206 robusto (bytes=N-M, N-, -S; 416 fora do intervalo); vídeo fora do cache é baixado inteiro pelo SW.
+ * - Em localhost o app é "rede primeiro" (desenvolvimento); fora dele, "cache primeiro".
+ */
+importScripts('config.js');
+const C = self.CONFIG;
+const V = C.CACHE_VERSOES;
+const NOSSOS = [V.APP, V.MODELOS, V.VIDEOS];
+const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await cache.addAll(CORE);
-    const faltando = [];
-    for (const url of VIDEO_URLS) {      // um por vez, para não estourar memória/rede
-      try {
-        if (!(await cache.match(url))) await cache.add(url);
-      } catch (_) { faltando.push(url); }
+    await (await caches.open(V.APP)).addAll(C.ARQUIVOS.APP.map(u => new Request(u, { cache: 'reload' })));
+    const mod = await caches.open(V.MODELOS);
+    for (const u of C.ARQUIVOS.MODELOS) {                 // um por vez; só baixa o que falta
+      if (!(await mod.match(u))) await mod.add(new Request(u, { cache: 'reload' }));
     }
-    // um vídeo ausente não impede a instalação, mas fica registrado no console
-    if (faltando.length) console.error('[sw] vídeos não encontrados:', faltando);
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    const vids = await caches.open(V.VIDEOS);
+    for (const k of await caches.keys()) {
+      if (NOSSOS.includes(k)) continue;
+      // migra vídeos de caches antigos (ex.: 'naves-v2' da versão anterior) para não baixar de novo
+      const antigo = await caches.open(k);
+      for (const req of await antigo.keys()) {
+        if (/\/videos\/[^/]+\.mp4$/.test(new URL(req.url).pathname) && !(await vids.match(req))) {
+          const r = await antigo.match(req);
+          if (r && r.ok) await vids.put(req, r);
+        }
+      }
+      await caches.delete(k);
+    }
     await self.clients.claim();
   })());
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(serve(e.request));
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(servir(req));
 });
 
-async function serve(req) {
-  const cache = await caches.open(CACHE);
-  const res = await cache.match(req, { ignoreSearch: true });
-  if (!res) return fetch(req).catch(() => new Response('offline', { status: 503 }));
+/* ---------- roteamento ---------- */
+function relativo(url) {
+  return new URL(url).pathname.slice(new URL(self.registration.scope).pathname.length);
+}
+const ehApp = url => { const r = relativo(url); return r === '' || C.ARQUIVOS.APP.includes(r); };
 
-  const range = req.headers.get('range');
-  if (!range) return res;
+async function servir(req) {
+  if (DEV && ehApp(req.url)) {
+    try {
+      const r = await fetch(req, { cache: 'no-store' });
+      if (r.ok) (await caches.open(V.APP)).put(req, r.clone());
+      return r;
+    } catch (_) { /* offline em dev: cai no cache */ }
+  }
+  // a página pede "baixe este vídeo para o cache": o download fica todo aqui, um por arquivo,
+  // para nunca regravar um vídeo que já está tocando
+  if (req.headers.get('x-naves-baixar')) {
+    try { await baixarVideo(req.url); return new Response(null, { status: 204 }); }
+    catch (e) { return new Response(String(e), { status: 503 }); }
+  }
+  const res = await caches.match(req, { ignoreSearch: true });
+  if (res) return req.headers.get('range') ? fatiar(req, res) : res;
+  // vídeo pedido por partes (Range) e ainda fora do cache: baixa inteiro, guarda e serve a parte.
+  // Assim TODAS as partes de um mesmo vídeo vêm do service worker. Misturar partes da rede com
+  // partes geradas aqui faz o Chrome abortar o vídeo ("data source error") no 1º uso.
+  if (req.headers.get('range') && relativo(req.url).startsWith(C.PASTA_VIDEOS)) {
+    try { return fatiar(req, await baixarVideo(req.url)); }
+    catch (_) { return new Response('offline', { status: 503 }); }
+  }
+  try {
+    return await fetch(req);
+  } catch (_) {
+    if (req.mode === 'navigate') {
+      const idx = await caches.match('index.html');
+      if (idx) return idx;
+    }
+    return new Response('offline', { status: 503 });
+  }
+}
 
-  // <video> precisa de respostas 206 (Range)
-  const blob = await res.blob();
-  const m = /bytes=(\d+)-(\d*)/.exec(range);
-  const start = Number(m[1]);
-  const end = m[2] ? Math.min(Number(m[2]), blob.size - 1) : blob.size - 1;
-  return new Response(blob.slice(start, end + 1), {
+/* ---------- vídeo inteiro sob demanda (um download por arquivo, mesmo com vários pedidos) ---------- */
+const baixando = new Map();
+function baixarVideo(url) {
+  const limpo = url.split('?')[0];
+  if (!baixando.has(limpo)) {
+    baixando.set(limpo, (async () => {
+      const cache = await caches.open(V.VIDEOS);
+      const ja = await cache.match(limpo);
+      if (ja) return ja;                                   // já está no cache: nunca regrava
+      const r = await fetch(limpo, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      await cache.put(limpo, r);
+      return cache.match(limpo);
+    })().finally(() => baixando.delete(limpo)));
+  }
+  return baixando.get(limpo);
+}
+
+/* ---------- Range ---------- */
+// sem memorizar o blob entre pedidos: se o vídeo for regravado no cache (download em segundo
+// plano), um blob antigo deixa de existir e o Chrome aborta o vídeo ("data source error").
+async function fatiar(req, res) {
+  const blob = await res.blob();                 // referência ao arquivo no disco: barato
+  const tam = blob.size;
+  const m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());
+  let ini, fim;
+  if (!m || (m[1] === '' && m[2] === '')) { ini = 0; fim = tam - 1; }
+  else if (m[1] === '') { ini = Math.max(0, tam - Number(m[2])); fim = tam - 1; }        // bytes=-S
+  else { ini = Number(m[1]); fim = m[2] === '' ? tam - 1 : Math.min(Number(m[2]), tam - 1); }
+  if (ini >= tam || ini > fim) {
+    return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${tam}` } });
+  }
+  return new Response(blob.slice(ini, fim + 1), {
     status: 206,
     headers: {
       'Content-Type': res.headers.get('Content-Type') || 'video/mp4',
-      'Content-Range': `bytes ${start}-${end}/${blob.size}`,
-      'Content-Length': String(end - start + 1),
-      'Accept-Ranges': 'bytes'
-    }
+      'Content-Range': `bytes ${ini}-${fim}/${tam}`,
+      'Content-Length': String(fim - ini + 1),
+      'Accept-Ranges': 'bytes',
+    },
   });
 }
+
+/* ---------- mensagens da página ---------- */
+self.addEventListener('message', e => {
+  if (e.data === 'versoes' && e.source) e.source.postMessage({ tipo: 'versoes', ...V });
+});

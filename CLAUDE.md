@@ -1,0 +1,79 @@
+# CLAUDE.md — Holograma Naves do Conhecimento
+
+PWA mobile-first, 100% offline, para quiosque Android com projeção holográfica. Mostra os vídeos das
+32 Naves do Conhecimento do Rio de Janeiro e é controlado **só por voz** (Vosk pt, gramática fechada). Publicado no GitHub Pages; instala como PWA e roda sem internet.
+Responda e documente em **português do Brasil**.
+
+## Regras invioláveis
+1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`.
+2. **Zero rede em runtime**: nada de CDN, fontes externas ou APIs. Todo asset fica em `lib/`, `model/`, `videos/` e entra no cache do `sw.js`.
+3. Nunca editar `videos/*.mp4`, `model/*` ou `lib/vosk.js`. Arquivos sem uso saem do repositório (o histórico fica no git).
+4. Contratos entre módulos (seção 2.4 de `01_ENTREGA_OPUS_ARQUITETURA.md`) só mudam com o `arquiteto-revisor`.
+5. Uma tarefa do backlog (`Txx`) por sessão. Ao terminar, atualizar `STATUS.md`.
+6. Nada de código de produção sem o **APROVADO** do usuário para a fase em curso.
+
+## Mapa do projeto
+| Caminho | Papel |
+|---|---|
+| `index.html` | Markup mínimo: 2 `<video>`, `<canvas>` de partículas, overlay de toque |
+| `config.js` | Fonte única de constantes (`TOTAL_NAVES`, timeouts, `VOZ`, `PARTICULAS`, `CACHE_VERSOES`); lido pela página e pelo SW |
+| `sw.js` | Cache offline (app / modelos / vídeos), Range 206 |
+| `src/comum/intencoes.js` | Frase canônica → destino; gera a gramática do Vosk |
+| `src/estado/` | `maquina.js` (puro, `plano()`) e `navegador.js` (executa, `busy`) |
+| `src/video/player.js` | 2 camadas de vídeo, timeouts |
+| `src/visual/` | Partículas em espiral (Three.js `Points` + shaders) |
+| `src/voz/` | AudioWorklet, Vosk, Silero VAD (abaixa a trilha), normalizador |
+| `src/pwa/quiosque.js` | Overlay de toque, fullscreen, Wake Lock, `storage.persist()`, watchdog |
+| `videos/` | `iniciar`, `iniciar-v`, `mapa`, `nave-NN`, `nave-NN-v` (1080p, ~700 MB) |
+| `src/qa.js` | Ajudantes de teste no console |
+| `lib/three`, `lib/ort` | Three.js r187 e ONNX Runtime Web WASM (asyncify, para o VAD) — locais |
+| `model/` | Vosk `.tar.gz`, `silero_vad_v5.onnx` |
+| `audio/trilhaSonora.mp3` | Trilha instrumental (`src/audio/trilha.js`) |
+| `.nojekyll` | Faz o GitHub Pages servir os arquivos como estão |
+| `servidor.py` | Servidor de teste (MIME certo + Range) |
+| `COMO_TESTAR.md` | Passo a passo PC/celular |
+| `README.md` | Apresentação, tecnologias, uso e créditos |
+
+
+## Regra de navegação (resumo)
+Estados: `repouso` (1º quadro de iniciar.mp4), `iniciar` (planeta), `mapa`, `nave-NN`. Partículas só ao SAIR de uma nave:
+nave → outra nave = partículas → `nave-NN-v` (se forma com as partículas) → nova nave; nave → mapa = partículas → `nave-NN-v` → fade → `mapa`.
+Mapa/planeta → nave = bordas do mapa esmaecem (passo `bordas`, `VIDEO.BORDAS_MS`). "nave zero" = `iniciar` → fade → `mapa` (para no mapa).
+"nave noventa e nove": [partículas → `nave-NN-v`] → `iniciar-v.mp4` → fade → `iniciar.mp4`. Naves, mapa e 99 funcionam de qualquer tela (desde o planeta). Durante a sequência (`busy`) comandos são ignorados.
+Regras completas: cabeçalho de `src/estado/maquina.js`.
+
+## Comandos de voz
+"nave zero" → inicia (iniciar.mp4); "nave noventa e nove" → volta ao início; "mapa" / "nave mapa" → mapa;
+"nave um" … "nave trinta e dois" → naves. Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
+`dezessete/dezassete`, `dezenove/dezanove`. Todas as palavras existem no vocabulário do `vosk-model-small-pt-0.3`.
+
+## Holograma
+O celular fica deitado sobre uma placa refletora (Pepper's ghost): preto = transparente. `config.js → HOLOGRAMA`
+controla escala, espelhamento, giro, borda e partículas da margem (`src/visual/margem.js`). Trilha: `src/audio/trilha.js`.
+
+## Hierarquia de agentes (Opus → Sonnet → Haiku)
+Delegue sempre ao agente de menor custo que cobre o escopo:
+
+| Tipo de tarefa | Agente | Modelo |
+|---|---|---|
+| Arquitetura, contratos, bug difícil (áudio/WASM/WebGL/memória), spike, revisão de marco | `arquiteto-revisor` | opus |
+| Captura de áudio, Vosk, VAD, normalizador, intenções | `eng-voz-hibrida` | sonnet |
+| Máquina de estados, player de vídeo, partículas WebGL | `eng-visual-particulas` | sonnet |
+| `sw.js`, cache, Wake Lock, persist, overlay, watchdog | `eng-pwa-quiosque` | sonnet |
+| Limpeza, scripts, manifest, constantes, helpers de console, `STATUS.md` | `ops-suporte-qa` | haiku |
+
+Escalonamento: um agente que precise sair do seu escopo para e devolve `ESCALAR: <agente> — motivo`.
+A sessão principal reencaminha; agentes não chamam outros agentes.
+
+## Como testar
+- Servidor local: `python servidor.py` na raiz → `http://localhost:8080` (não use `python -m http.server` no Windows: MIME de `.js`).
+- Console: `goto('nave dois')`, `goto('mapa')`, `goto('nave zero')`, `simularFrase`, `saude()`, `relatorioCache()`, `particulas(false)`, `rotaCompleta()`.
+- Testes puros: `node --test`.
+- Tablet: `adb reverse tcp:8080 tcp:8080`, abrir no Chrome Android, depurar em `chrome://inspect`.
+- Offline: DevTools → Application → Service Workers → Offline; recarregar e navegar por todas as rotas.
+- O usuário trabalha no Windows: scripts `.sh` rodam no Git Bash/WSL.
+
+## Documentos
+- `00_BRIEFING_OPUS_NAVES.md` — briefing original (não editar).
+- `01_ENTREGA_OPUS_ARQUITETURA.md` — auditoria, arquitetura, contratos, backlog.
+- `STATUS.md` — estado vivo do projeto.

@@ -1,0 +1,5 @@
+videos/
+model/
+lib/vosk.js
+*.tar.gz
+*.mp4

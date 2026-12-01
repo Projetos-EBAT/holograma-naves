@@ -1,0 +1,172 @@
+/* src/video/player.js — 2 camadas <video> com troca sem quadro preto e TIMEOUT em toda espera.
+ * Corrige A1 (busy preso para sempre quando o vídeo não carrega/termina).
+ *
+ * criarPlayer({ camadas: [videoA, videoB], pasta, timeoutCarregarMs, margemDuracaoMs })
+ *   .mostrarPrimeiroQuadro(clip)   → Promise<void>   (estado inicial: parado no quadro 0, sem tocar)
+ *   .prepararPrimeiroQuadro(clip)  → Promise<HTMLVideoElement>  (carrega na camada de trás, pausado)
+ *   .tocarPreparado(el)            → Promise<void>   (traz para frente, toca, resolve em 'ended')
+ *   .tocar(clip)                   → Promise<void>   (= preparar + tocarPreparado)
+ *   .quadroAtual()                 → HTMLVideoElement da frente
+ *   .trazerParaFrente(el)                  (chama aoTrocar(clip) quando o vídeo da frente muda)
+ * Toda Promise rejeita com Error em erro de mídia ou timeout.
+ */
+
+const esperarEvento = (el, ok, ms, rotulo) => new Promise((res, rej) => {
+  const fim = (f, v) => { clearTimeout(t); ok.forEach(e => el.removeEventListener(e, aoOk)); el.removeEventListener('error', aoErro); f(v); };
+  const aoOk = () => fim(res);
+  const aoErro = () => fim(rej, new Error(`erro de mídia em ${rotulo} (${el.error?.code ?? '?'})`));
+  const t = setTimeout(() => fim(rej, new Error(`timeout de ${ms} ms em ${rotulo}`)), ms);
+  ok.forEach(e => el.addEventListener(e, aoOk, { once: true }));
+  el.addEventListener('error', aoErro, { once: true });
+});
+
+const comTimeout = (p, ms, rotulo) => Promise.race([p,
+  new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout de ${ms} ms em ${rotulo}`)), ms))]);
+
+const quadros = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
+
+export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null }) {
+  const [a, b] = camadas;
+  let frente = a, z = 1;
+  const tras = () => (frente === a ? b : a);
+  const url = clip => `${pasta}${clip}.mp4`;
+
+  function liberar(el) {
+    el.style.transition = ''; el.style.opacity = '';
+    el.classList.remove('on', 'dissolvendo');
+    el.style.removeProperty('--dissolver');
+    el.pause();
+    el.removeAttribute('src');
+    el.load();
+    delete el.dataset.clip;
+  }
+
+  async function carregar(el, clip) {
+    el.dataset.clip = clip;
+    el.src = url(clip);
+    el.load();
+    if (el.readyState < 3) await esperarEvento(el, ['canplay'], timeoutCarregarMs, `carregar ${clip}`);
+    el.pause();
+    if (el.currentTime !== 0) {
+      el.currentTime = 0;
+      await esperarEvento(el, ['seeked'], timeoutCarregarMs, `voltar ao início de ${clip}`).catch(() => {});
+    }
+    return el;
+  }
+
+  function trazerParaFrente(el) {
+    if (el === frente) { el.classList.add('on'); return Promise.resolve(); }
+    el.style.zIndex = String(++z);
+    el.classList.add('on');
+    const velho = frente;
+    frente = el;
+    if (aoTrocar) { try { aoTrocar(el.dataset.clip || ''); } catch (_) {} }
+    // espera o novo quadro ser pintado antes de liberar o antigo (sem quadro preto)
+    return quadros(2).then(() => { if (velho !== frente) liberar(velho); });
+  }
+
+  async function prepararPrimeiroQuadro(clip) {
+    const el = tras();
+    liberar(el);
+    try { return await carregar(el, clip); }
+    catch (e) {
+      liberar(el);
+      if (/timeout/.test(e.message)) throw e;
+      console.warn('[player] nova tentativa:', e.message);   // erro de mídia passageiro: tenta 1x de novo
+      await quadros(2);
+      try { return await carregar(el, clip); }
+      catch (e2) { liberar(el); throw e2; }
+    }
+  }
+
+  // opcoes.antecedenciaMs: resolve um pouco ANTES do fim, para a transição começar ainda com o vídeo
+  // tocando e ficar centrada no instante da troca
+  async function tocarPreparado(el, opcoes = {}) {
+    const clip = el.dataset.clip;
+    await comTimeout(el.play(), timeoutCarregarMs, `play ${clip}`);
+    await quadros(2);
+    const camadaLivre = trazerParaFrente(el);
+    // ex.: já carregar o próximo vídeo — só depois que a camada antiga foi liberada (senão ela
+    // seria apagada no meio do carregamento)
+    if (opcoes.aoComecar) camadaLivre.then(() => { try { opcoes.aoComecar(); } catch (_) {} });
+    if (el.ended) return;
+    await esperarFim(el, clip, opcoes.antecedenciaMs || 0);
+  }
+
+  // espera 'ended'; só desiste se o vídeo ficar PARADO (sem avançar) por timeoutCarregarMs,
+  // ou se passar de 3x a duração. Assim, rede lenta no 1º uso não derruba a sequência.
+  function esperarFim(el, clip, antecedenciaMs = 0) {
+    return new Promise((res, rej) => {
+      const dur = Number.isFinite(el.duration) ? el.duration * 1000 : 60000;
+      const limite = performance.now() + dur * 3 + margemDuracaoMs;
+      let ultimoT = el.currentTime, ultimoAvanco = performance.now();
+      const fim = (f, v) => { clearInterval(iv); el.removeEventListener('ended', aoFim); el.removeEventListener('error', aoErro); f(v); };
+      const aoFim = () => fim(res);
+      const aoErro = () => fim(rej, new Error(`erro de mídia ao tocar ${clip} (${el.error?.code ?? '?'})`));
+      const iv = setInterval(() => {
+        const agora = performance.now();
+        if (el.ended) return fim(res);
+        if (antecedenciaMs && Number.isFinite(el.duration) && (el.duration - el.currentTime) * 1000 <= antecedenciaMs) return fim(res);
+        if (el.currentTime !== ultimoT) { ultimoT = el.currentTime; ultimoAvanco = agora; }
+        else if (el.paused) el.play().catch(() => {});          // retoma se o navegador pausou
+        if (agora - ultimoAvanco > timeoutCarregarMs) fim(rej, new Error(`vídeo ${clip} parado há ${timeoutCarregarMs} ms`));
+        else if (agora > limite) fim(rej, new Error(`timeout ao tocar ${clip}`));
+      }, antecedenciaMs ? 40 : 500);
+      el.addEventListener('ended', aoFim, { once: true });
+      el.addEventListener('error', aoErro, { once: true });
+    });
+  }
+
+  async function tocar(clip, opcoes = {}) {
+    // o clipe já está parado no 1º quadro na frente (ex.: iniciar no repouso): toca ele mesmo,
+    // sem abrir o mesmo arquivo de novo na outra camada
+    if (frente.dataset.clip === clip && frente.paused && !frente.ended && frente.currentTime < 0.05) {
+      return tocarPreparado(frente, opcoes);
+    }
+    await tocarPreparado(await prepararPrimeiroQuadro(clip), opcoes);
+  }
+
+  async function mostrarPrimeiroQuadro(clip) {
+    trazerParaFrente(await prepararPrimeiroQuadro(clip));
+  }
+
+  // escurece o vídeo da frente (ele continua tocando até o fim) em `ms`
+  function esmaecerFrente(ms) {
+    const el = frente;
+    el.style.transition = `opacity ${ms}ms ease-in-out`;
+    el.style.opacity = '0';
+    return new Promise(r => setTimeout(r, ms));
+  }
+  // traz `el` para a frente começando transparente, dá play e clareia em `ms`
+  async function clarear(el, ms) {
+    el.style.transition = 'none'; el.style.opacity = '0';
+    trazerParaFrente(el);
+    el.play().catch(() => {});
+    await quadros(1);
+    el.style.transition = `opacity ${ms}ms ease-in-out`;
+    el.style.opacity = '1';
+    setTimeout(() => { if (el === frente) { el.style.transition = ''; el.style.opacity = ''; } }, ms + 50);
+  }
+
+  // mapa → nave: o vídeo da frente esmaece das bordas para o centro e revela `el`, que já toca por trás.
+  // A vinheta sai no começo e volta (já no formato do destino) na metade.
+  async function dissolverBordas(el, ms) {
+    const velho = frente;
+    el.style.zIndex = String(++z);
+    velho.style.zIndex = String(++z);
+    el.classList.add('on');
+    el.play().catch(() => {});
+    if (aoTrocar) { try { aoTrocar(''); } catch (_) {} }
+    velho.style.transition = 'none';
+    velho.style.setProperty('--dissolver', '1.45');
+    velho.classList.add('dissolvendo');
+    await quadros(2);
+    velho.style.transition = `--dissolver ${ms}ms cubic-bezier(.45,0,.35,1)`;
+    velho.style.setProperty('--dissolver', '0');
+    setTimeout(() => { if (aoTrocar) { try { aoTrocar(el.dataset.clip || ''); } catch (_) {} } }, ms * 0.45);
+    await new Promise(r => setTimeout(r, ms));
+  }
+
+  return { dissolverBordas, esmaecerFrente, clarear, tocar, prepararPrimeiroQuadro, tocarPreparado, mostrarPrimeiroQuadro, trazerParaFrente,
+    quadroAtual: () => frente };
+}
