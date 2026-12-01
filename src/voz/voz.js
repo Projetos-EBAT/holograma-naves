@@ -16,7 +16,11 @@
  *
  * USO
  *   const voz = criarVoz({ config, gramatica, normalizar })
- *   voz.iniciar({ onTexto, onFala, audioContext })   (depois do toque na tela)
+ *   voz.iniciar({ onTexto, onFala, audioContext, aoProgresso })   (depois do toque na tela)
+ *     Só termina quando a voz está pronta de verdade: microfone aberto, modelo do Vosk carregado,
+ *     Vosk já respondendo ao som do microfone e detector de fala (VAD) pronto. aoProgresso(0..1)
+ *     alimenta o arco da tela de carregamento. Antes, a tela sumia com o Vosk ainda carregando e
+ *     o primeiro comando se perdia.
  *   voz.reiniciar() (usado pelo vigia), voz.parar(), voz.saude()
  *
  * NA OFICINA
@@ -39,6 +43,8 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   let modeloVosk = null, rec = null, vad = null;
 
   let blocoVosk = new Float32Array(V.VOSK_BLOCO), posVosk = 0;
+  let primeiraResposta = Promise.resolve(), avisarResposta = null;   // 1ª resposta do Vosk (prontidão)
+  let vadPronto = Promise.resolve(), avisarVad = null;               // VAD carregado (ou falhou)
   let segAtual = 0;                    // segmentos de fala detectados pelo VAD
 
   // Normaliza o texto e, se virou um comando válido, entrega ao app (onTexto).
@@ -57,6 +63,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   // pedaço guardado: parte de um comando que o Vosk entregou separada ("nave" ... "cinco").
   let pedaco = '', pedacoEm = 0;
   function aoResultadoVosk(m) {
+    if (avisarResposta) { avisarResposta(); avisarResposta = null; }
     const r = m && m.result;
     parcial = '';
     if (!r || !r.text || r.text === '[unk]') return;
@@ -93,6 +100,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   let entreguePorParcial = '', entregueEm = 0;  // último comando entregue antes do final
 
   function aoParcialVosk(m) {
+    if (avisarResposta) { avisarResposta(); avisarResposta = null; }
     const txt = m && m.result && typeof m.result.partial === 'string' ? m.result.partial.trim() : '';
     const agora = performance.now();
     if (!txt) { parcial = ''; return; }
@@ -124,6 +132,8 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     rec.setWords(true);
     rec.on('result', aoResultadoVosk);
     rec.on('partialresult', aoParcialVosk);
+    // o Vosk roda num Worker: a primeira resposta dele ao som do microfone mostra que já está ouvindo
+    primeiraResposta = new Promise(r => { avisarResposta = r; });
     est.vosk = 'ok';
   }
 
@@ -132,10 +142,11 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   function iniciarVad() {
     if (!V.VAD.ATIVO) return;
     est.vad = 'carregando';
+    vadPronto = new Promise(r => { avisarVad = r; });
     vad = new Worker(new URL('./vad.worker.js', import.meta.url), { type: 'module' });
     vad.onmessage = ({ data: m }) => {
-      if (m.tipo === 'pronto') est.vad = 'ok';
-      else if (m.tipo === 'erro') { est.vad = 'erro'; log.warn('[voz] VAD falhou; seguindo só com Vosk', m.msg); }
+      if (m.tipo === 'pronto') { est.vad = 'ok'; avisarVad && avisarVad(); }
+      else if (m.tipo === 'erro') { est.vad = 'erro'; avisarVad && avisarVad(); log.warn('[voz] VAD falhou; seguindo só com Vosk', m.msg); }
       else if (m.tipo === 'fala-inicio') { falando = true; segAtual++; est.segmentos++; try { onFala(true); } catch (_) {} }
       else if (m.tipo === 'fala-fim') { falando = false; fimFalaEm = performance.now(); try { onFala(false); } catch (_) {} }
     };
@@ -184,14 +195,27 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   }
 
   // Liga tudo: microfone primeiro (precisa do toque), depois VAD e Vosk.
+  // Termina só quando a voz está pronta para o primeiro comando (ou quando ESPERA_PRONTA_MS estoura).
   async function iniciar(opts = {}) {
     onTexto = opts.onTexto || onTexto;
     onFala = opts.onFala || onFala;
+    const progresso = f => { try { opts.aoProgresso && opts.aoProgresso(f); } catch (_) {} };
     if (opts.audioContext) ac = opts.audioContext;
+    const t0 = performance.now();
+    progresso(0.05);
     await iniciarAudio();                 // primeiro o microfone (ainda dentro do contexto do gesto)
+    progresso(0.15);
     iniciarVad();                         // o VAD carrega em paralelo, sem bloquear o Vosk
-    await iniciarVosk();
-    log.log('[voz] pronta (Vosk). VAD:', est.vad);
+    // enquanto o modelo (≈ 32 MB) é aberto, o arco avança devagar até 70%
+    let f = 0.15;
+    const relogio = setInterval(() => { f = Math.min(0.7, f + 0.02); progresso(f); }, 250);
+    try { await iniciarVosk(); } finally { clearInterval(relogio); }
+    progresso(0.8);
+    // espera o Vosk responder ao microfone e o VAD ficar pronto, com limite de tempo
+    const limite = new Promise(r => setTimeout(r, V.ESPERA_PRONTA_MS || 8000));
+    await Promise.race([Promise.all([primeiraResposta.then(() => progresso(0.9)), vadPronto]), limite]);
+    progresso(1);
+    log.log(`[voz] pronta em ${Math.round(performance.now() - t0)} ms (Vosk ${est.vosk}, VAD ${est.vad})`);
   }
 
   async function reiniciar() {

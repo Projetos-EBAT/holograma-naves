@@ -5,6 +5,10 @@
  *   - Microfone: pede a permissão assim que o app abre (o Android mostra o aviso dele).
  *   - Som: navegadores só liberam som depois de um toque. Se for preciso, a tela preta com o anel
  *     azul fica esperando um toque; o anel externo mostra o progresso do download offline.
+ *   - Carregamento: depois do toque, a mesma tela mostra o planeta (tela de carregamento) até a voz
+ *     estar pronta para entender o primeiro comando; só então ela some (liberarTela).
+ *   - Encerrar ("nave sair"): desliga o vigia, solta a tela cheia e fecha o app; se o navegador não
+ *     deixar fechar, fica uma tela preta, e um toque nela abre o app de novo.
  *   - Tela cheia e tela travada deitada (o celular fica de tela para baixo na caixa).
  *   - Wake Lock: impede a tela de apagar sozinha.
  *   - storage.persist(): pede ao navegador para não apagar os ≈ 800 MB guardados.
@@ -12,11 +16,13 @@
  *
  * USO
  *   const q = criarQuiosque({ overlay, config })
- *   q.aguardarToque() → AudioContext liberado;  q.mostrarProgresso(0..1);  q.iniciarWatchdog({ voz, nav })
+ *   q.aguardarToque() → AudioContext liberado (a tela passa a "carregando")
+ *   q.mostrarCarregamento(0..1);  q.liberarTela()  (tira a tela de carregamento)
+ *   q.mostrarProgresso(0..1);  q.iniciarWatchdog({ voz, nav });  q.encerrar()
  * ========================================================================== */
 export function criarQuiosque({ overlay, config }) {
   const Q = config.QUIOSQUE;
-  let wake = null, ac = null;
+  let wake = null, ac = null, vigia = null;
 
   // Pede para a tela não apagar (Wake Lock). Some quando o app sai da tela; por isso é pedido de novo na volta.
   async function pedirWakeLock() {
@@ -69,9 +75,10 @@ export function criarQuiosque({ overlay, config }) {
   function aguardarToque() {
     return new Promise(resolve => {
       let feito = false;
+      // som liberado: a tela de toque vira tela de carregamento (planeta) e fica até liberarTela()
       const sair = () => {
-        overlay.classList.add('saindo');
-        setTimeout(() => overlay.remove(), 400);
+        overlay.classList.add('carregando');
+        overlay.setAttribute('aria-label', 'Carregando');
         resolve(ac);
       };
       // caminho sem toque: depois da resposta ao microfone, tenta ligar o som sozinho
@@ -115,11 +122,26 @@ export function criarQuiosque({ overlay, config }) {
     overlay.style.setProperty('--progresso', String(Math.max(0, Math.min(1, f))));
   }
 
+  // Arco da tela de carregamento: 0 = começando, 1 = voz pronta.
+  function mostrarCarregamento(f) {
+    overlay.style.setProperty('--carregado', String(Math.max(0, Math.min(1, f))));
+  }
+
+  // Tira a tela de carregamento com um fade (a voz já está pronta para o primeiro comando).
+  function liberarTela() {
+    if (!overlay.isConnected) return;
+    mostrarCarregamento(1);
+    setTimeout(() => {
+      overlay.classList.add('saindo');
+      setTimeout(() => overlay.remove(), 400);
+    }, 300);                                   // deixa o arco completar antes de sumir
+  }
+
   // Vigia: a cada WATCHDOG_INTERVALO_MS confere se voz e navegação estão vivas e conserta o que travou.
   function iniciarWatchdog({ voz, nav }) {
     const inicio = Date.now();
     let ultimaRecarga = new Date().toDateString();
-    setInterval(() => {
+    vigia = setInterval(() => {
       const s = voz.saude();
       if (s.vosk === 'ok' && s.ultimoAudioMs > config.VOZ.SEM_AUDIO_REINICIAR_MS) {
         voz.reiniciar().catch(e => console.error('[watchdog] falha ao reiniciar voz', e));
@@ -138,5 +160,22 @@ export function criarQuiosque({ overlay, config }) {
     }, Q.WATCHDOG_INTERVALO_MS);
   }
 
-  return { ehCelular, aguardarToque, mostrarProgresso, iniciarWatchdog };
+  // "nave sair": para o vigia, solta a tela e tenta fechar a janela. O navegador só deixa um script
+  // fechar a janela em alguns casos (ex.: app instalado aberto pelo ícone). Se não fechar, mostra a
+  // tela preta #fim; um toque nela recarrega o app (que volta para a tela inicial).
+  async function encerrar(fim) {
+    if (vigia) { clearInterval(vigia); vigia = null; }
+    try { wake && (await wake.release()); } catch (_) {}
+    document.removeEventListener('pointerdown', telaCheia, true);
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
+    try { ac && ac.state !== 'closed' && (await ac.suspend()); } catch (_) {}
+    try { window.close(); } catch (_) {}
+    setTimeout(() => {                         // continua aberto: tela preta de encerrado
+      if (!fim) return;
+      fim.classList.add('on');
+      fim.addEventListener('pointerdown', () => location.reload(), { once: true });
+    }, 500);
+  }
+
+  return { ehCelular, aguardarToque, mostrarProgresso, mostrarCarregamento, liberarTela, iniciarWatchdog, encerrar };
 }

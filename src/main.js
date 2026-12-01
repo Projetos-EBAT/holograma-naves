@@ -11,7 +11,9 @@
  *   1. montarPalco(): aplica espelho, giro, tamanho e filtro do holograma (config.js → HOLOGRAMA).
  *   2. Cria as intenções (lista de comandos), o player de vídeo, as partículas e o navegador.
  *   3. boot(): registra o service worker (modo offline) e mostra o 1º quadro de iniciar.mp4.
- *   4. Depois do toque/liberação de áudio: liga a trilha sonora e o reconhecimento de voz.
+ *   4. Depois do toque/liberação de áudio: mostra a tela de carregamento (planeta), liga a trilha
+ *      sonora e o reconhecimento de voz, e só tira a tela quando a voz está pronta.
+ *   5. "nave sair": desliga voz, música e vídeos e fecha o app (encerrar()).
  *
  * NA OFICINA
  *   - Para entender um comando de ponta a ponta, siga a função onTexto() deste arquivo.
@@ -92,7 +94,7 @@ const nav = criarNavegador({
     margem.pulso(C.PARTICULAS.DURACAO_MS);          // a margem acompanha a transição
     // no instante da troca o vídeo novo vai para a frente e já começa a tocar (sem esperar a transição acabar)
     return particulas.transicao({ origem, destino, aoMeio: () => {
-      player.trazerParaFrente(destino); destino.play().catch(() => {});
+      player.trazerParaFrente(destino); if (!encerrado) destino.play().catch(() => {});
     } });
   },
   opcoesPlano: { totalNaves: C.TOTAL_NAVES, particulas: true, particulasNoInicio: C.PARTICULAS.NO_INICIO },
@@ -112,11 +114,28 @@ function onTexto(texto, meta = { fonte: 'voz' }) {
   const frase = normalizar(texto);
   const destino = frase && INTENCOES.get(frase);
   if (!destino) return Promise.resolve('ignorado');
+  if (destino === 'sair') { console.log(`[app] ${meta.fonte}: "${texto}" → sair`); return encerrar().then(() => 'sair'); }
   const antes = nav.estado().atual;
   return nav.ir(destino).then(r => {
     console.log(`[app] ${meta.fonte}: "${texto}" → ${destino} | ${antes} → ${nav.estado().atual} (${r})`);
     return r;
   });
+}
+
+/* ---------- "nave sair": fecha o aplicativo ---------- */
+// Desliga tudo o que está rodando (microfone, música, vídeos, partículas da margem) e pede ao
+// quiosque para soltar a tela e fechar a janela. Se o navegador não deixar fechar, a tela fica preta;
+// um toque nela abre o app de novo, do começo.
+let encerrado = false;
+async function encerrar() {
+  if (encerrado) return;
+  encerrado = true;
+  try { nav.parar(); } catch (_) {}
+  try { voz.parar(); } catch (_) {}
+  try { window.trilha && window.trilha.parar(); } catch (_) {}
+  try { margem.parar(); } catch (_) {}
+  try { player.parar(); } catch (_) {}
+  await quiosque.encerrar($('fim'));
 }
 
 // Ajudantes para testar no console do navegador (F12): goto(), saude(), rotaCompleta()... (src/qa.js).
@@ -162,8 +181,10 @@ quiosque.aguardarToque().then(async ac => {
     onFala: falando => trilha.falando(falando),        // abaixa a música enquanto alguém fala
     audioContext: ac,
   };
-  try { await voz.iniciar(opcoesVoz); }
+  // a tela de carregamento (planeta) fica até a voz estar pronta; assim o primeiro comando não se perde
+  try { await voz.iniciar({ ...opcoesVoz, aoProgresso: f => quiosque.mostrarCarregamento(f) }); }
   catch (e) { console.error('[voz] falhou ao iniciar (microfone negado ou indisponível?)', e); }
+  quiosque.liberarTela();
   trilha.iniciar();
   quiosque.iniciarWatchdog({ voz, nav });
 });

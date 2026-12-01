@@ -5,6 +5,7 @@
  *   Define QUAIS frases o app entende e para onde cada uma leva:
  *     "nave zero" → 'iniciar'      "nave noventa e nove" → 'reiniciar'
  *     "mapa" / "nave mapa" → 'mapa'   "nave um" … "nave trinta e dois" → 'nave-01' … 'nave-32'
+ *     "nave sair" → 'sair' (fecha o app; tratado no main.js, não é um lugar do holograma)
  *   As frases ficam em minúsculas e SEM acento ("nave tres"), uma grafia por comando.
  *
  * gramaticaVosk()
@@ -34,7 +35,7 @@ export function extenso(n) {
 // pad(5) → '05': os nomes dos vídeos usam sempre dois dígitos (nave-05.mp4).
 const pad = n => String(n).padStart(2, '0');
 
-/** Map<fraseCanônica, destino> — destino: 'iniciar' | 'reiniciar' | 'mapa' | 'nave-NN' */
+/** Map<fraseCanônica, destino> — destino: 'iniciar' | 'reiniciar' | 'mapa' | 'nave-NN' | 'sair' */
 // Monta o dicionário frase → destino. Um Map é como uma tabela de duas colunas.
 export function criarIntencoes(totalNaves = 32) {
   const m = new Map();
@@ -42,6 +43,7 @@ export function criarIntencoes(totalNaves = 32) {
   m.set('nave mapa', 'mapa');
   m.set('nave zero', 'iniciar');         // inicia o holograma (iniciar.mp4)
   m.set('nave noventa e nove', 'reiniciar'); // volta ao estágio inicial (iniciar-v.mp4 → iniciar.mp4)
+  m.set('nave sair', 'sair');           // fecha o aplicativo (main.js → encerrar)
   for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)}`, `nave-${pad(n)}`);
   return m;
 }

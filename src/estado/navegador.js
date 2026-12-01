@@ -19,21 +19,23 @@
  * USO
  *   const nav = criarNavegador({ player, transicao, opcoesPlano, antecedenciaMs, fadeMs, bordasMs })
  *   nav.ir('mapa')  → 'ok' | 'ignorado' (já está lá / comando inválido) | 'ja-indo' | 'trocando' | 'na-fila' | 'falha'
- *   nav.estado()    → { atual, busy, desde }
+ *   nav.estado()    → { atual, busy, desde, destino, naTela }
+ *   nav.parar()     → "nave sair": interrompe a sequência e não aceita mais comandos
  * ========================================================================== */
 import { plano, planoInterrompido, estadoAposClipe, ESTADO_INICIAL } from './maquina.js';
 
 export function criarNavegador({ player, transicao = null, opcoesPlano = {}, antecedenciaMs = 0, fadeMs = 700, bordasMs = 1800, log = console }) {
   // atual = onde o app está; busy = executando agora; pendente = comando para depois da sequência.
   // destinoEmCurso = para onde a sequência atual vai; pedido = comando novo que chegou no meio dela.
-  // sinal = "botão de corte" do clipe que está tocando (null quando o clipe não pode ser cortado).
+  // sinal = "botão de corte" do clipe que está tocando (sinal.cortavel = false nos voos de volta).
+  // parado = o app foi encerrado ("nave sair"): nada mais toca.
   // naTela/inicioClip = qual clipe está na tela e desde quando (para decidir como sair dele).
   let atual = ESTADO_INICIAL, busy = false, desde = 0, pendente = null;
-  let destinoEmCurso = null, pedido = null, sinal = null, naTela = null, inicioClip = 0;
+  let destinoEmCurso = null, pedido = null, sinal = null, naTela = null, inicioClip = 0, parado = false;
 
   // Cria um sinal de corte: player.tocarPreparado() para de esperar o fim do vídeo quando cortar() é chamado.
-  function criarSinal() {
-    const sn = { cortado: false, aoCortar: null };
+  function criarSinal(cortavel) {
+    const sn = { cortado: false, aoCortar: null, cortavel };
     sn.cortar = () => { if (sn.cortado) return; sn.cortado = true; if (sn.aoCortar) sn.aoCortar(); };
     return sn;
   }
@@ -44,6 +46,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
     let passos = passosIniciais;
     let comParticulas = false, comFade = false, comBordas = false, proximo = null;
     for (let i = 0; i < passos.length; i++) {
+      if (parado) return;                           // "nave sair": interrompe a sequência
       const passo = passos[i];
       if (passo.tipo === 'particulas') { comParticulas = !!transicao; continue; }
       if (passo.tipo === 'fade') { comFade = true; continue; }
@@ -54,9 +57,11 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       // para as partículas ficarem centradas exatamente na troca
       const vemTransicao = transicao && passos[i + 1] && passos[i + 1].tipo === 'particulas' && passos[i + 2];
       const opc = { antecedenciaMs: vemTransicao ? antecedenciaMs : (vemFade ? fadeMs : 0) };
-      // Voos de volta (-v) sempre vão até o fim; os outros clipes podem ser cortados por um comando novo.
-      sinal = passo.clip.endsWith('-v') ? null : criarSinal();
-      if (sinal && pedido) sinal.cortar();          // o comando novo chegou durante o efeito: corta já
+      // Voos de volta (-v) vão até o fim; os outros clipes podem ser cortados por um comando novo.
+      // (Qualquer clipe é cortado quando o app é encerrado.)
+      sinal = criarSinal(!passo.clip.endsWith('-v'));
+      if (sinal.cortavel && pedido) sinal.cortar(); // o comando novo chegou durante o efeito: corta já
+      if (parado) sinal.cortar();
       opc.sinal = sinal;
       // enquanto este clipe toca, o próximo já é carregado na outra camada (a troca sai sem espera)
       const vemCorte = passos[i + 1] && passos[i + 1].tipo === 'clip';      // próximo clipe sem efeito (corte direto)
@@ -65,7 +70,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       // (a não ser que um comando novo já tenha cortado este clipe: aí o "seguinte" mudou).
       const sinalDeste = sinal;
       if (seguinte) opc.aoComecar = () => {
-        if (sinalDeste && sinalDeste.cortado) return;
+        if (sinalDeste.cortado) return;
         proximo = player.prepararPrimeiroQuadro(seguinte.clip).catch(() => null);
       };
       // A partir daqui este clipe é o que está (ou vai estar) na tela.
@@ -114,6 +119,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
         await player.tocar(passo.clip, opc);
       }
       sinal = null;
+      if (parado) return;
       // Atualiza onde o app está (vídeos de retorno "-v" não são lugar de parada).
       const e = estadoAposClipe(passo.clip);
       if (e) atual = e;
@@ -146,11 +152,12 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
 
   // Ponto de entrada: pede o plano, marca ocupado, executa e, no fim, roda o comando que ficou na fila.
   async function ir(destino) {
+    if (parado) return 'ignorado';
     if (busy) {
       // repetir o destino para onde o app já está indo não reinicia nada
       if (destino === destinoEmCurso) return 'ja-indo';
       pedido = destino;                             // só o último comando vale
-      if (sinal) sinal.cortar();                    // corta o clipe que está tocando (se ele permitir)
+      if (sinal && sinal.cortavel) sinal.cortar();  // corta o clipe que está tocando (se ele permitir)
       return 'trocando';
     }
     const passos = plano(atual, destino, opcoesPlano);
@@ -160,6 +167,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       await executar(passos);
       return 'ok';
     } catch (e) {
+      if (parado) return 'parado';
       await recuperar(e);
       return 'falha';
     } finally {
@@ -172,5 +180,11 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
     }
   }
 
-  return { ir, estado: () => ({ atual, busy, desde, destino: destinoEmCurso, naTela }) };
+  // "nave sair": para tudo e não aceita mais comandos.
+  function parar() {
+    parado = true; pedido = null; pendente = null;
+    if (sinal) sinal.cortar();
+  }
+
+  return { ir, parar, estado: () => ({ atual, busy, desde, destino: destinoEmCurso, naTela }) };
 }

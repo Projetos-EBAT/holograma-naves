@@ -15,6 +15,7 @@
  *   esmaecerFrente / clarear      o fade (escurecer / clarear)
  *   dissolverBordas               mapa → nave: as bordas somem revelando o próximo
  *   quadroAtual()                 o <video> que está na frente
+ *   parar()                       "nave sair": pausa as duas camadas e não toca mais nada
  *
  * NA OFICINA
  *   Os nomes dos vídeos são sempre videos/<nome>.mp4 (veja a função url). Se um vídeo não carrega,
@@ -40,7 +41,7 @@ const quadros = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : reques
 export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null }) {
   // frente = camada visível; z = contador de profundidade (quem tem o maior fica por cima).
   const [a, b] = camadas;
-  let frente = a, z = 1;
+  let frente = a, z = 1, parado = false;
   const tras = () => (frente === a ? b : a);
   const url = clip => `${pasta}${clip}.mp4`;
 
@@ -100,6 +101,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
   // opcoes.antecedenciaMs: resolve um pouco ANTES do fim, para a transição começar ainda com o vídeo
   // tocando e ficar centrada no instante da troca
   async function tocarPreparado(el, opcoes = {}) {
+    if (parado) return;
     const clip = el.dataset.clip;
     await comTimeout(el.play(), timeoutCarregarMs, `play ${clip}`);
     await quadros(2);
@@ -131,7 +133,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
         if (el.ended) return fim(res);
         if (antecedenciaMs && Number.isFinite(el.duration) && (el.duration - el.currentTime) * 1000 <= antecedenciaMs) return fim(res);
         if (el.currentTime !== ultimoT) { ultimoT = el.currentTime; ultimoAvanco = agora; }
-        else if (el.paused) el.play().catch(() => {});          // retoma se o navegador pausou
+        else if (el.paused && !parado) el.play().catch(() => {});   // retoma se o navegador pausou
         if (agora - ultimoAvanco > timeoutCarregarMs) fim(rej, new Error(`vídeo ${clip} parado há ${timeoutCarregarMs} ms`));
         else if (agora > limite) fim(rej, new Error(`timeout ao tocar ${clip}`));
       }, antecedenciaMs ? 40 : 500);
@@ -165,7 +167,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
   async function clarear(el, ms) {
     el.style.transition = 'none'; el.style.opacity = '0';
     trazerParaFrente(el);
-    el.play().catch(() => {});
+    if (!parado) el.play().catch(() => {});
     await quadros(1);
     el.style.transition = `opacity ${ms}ms ease-in-out`;
     el.style.opacity = '1';
@@ -179,7 +181,7 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     el.style.zIndex = String(++z);
     velho.style.zIndex = String(++z);
     el.classList.add('on');
-    el.play().catch(() => {});
+    if (!parado) el.play().catch(() => {});
     if (aoTrocar) { try { aoTrocar(''); } catch (_) {} }
     velho.style.transition = 'none';
     velho.style.setProperty('--dissolver', '1.45');
@@ -191,6 +193,9 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     await new Promise(r => setTimeout(r, ms));
   }
 
-  return { dissolverBordas, esmaecerFrente, clarear, tocar, prepararPrimeiroQuadro, tocarPreparado, mostrarPrimeiroQuadro, trazerParaFrente,
+  // "nave sair": pausa tudo e impede que qualquer vídeo volte a tocar.
+  function parar() { parado = true; [a, b].forEach(v => { try { v.pause(); } catch (_) {} }); }
+
+  return { parar, dissolverBordas, esmaecerFrente, clarear, tocar, prepararPrimeiroQuadro, tocarPreparado, mostrarPrimeiroQuadro, trazerParaFrente,
     quadroAtual: () => frente };
 }

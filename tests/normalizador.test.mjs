@@ -15,8 +15,9 @@ const CONFIG = createRequire(import.meta.url)('../config.js');
 const I = criarIntencoes(CONFIG.TOTAL_NAVES);
 const pad = n => String(n).padStart(2, '0');
 
-test('intenções: 32 naves + mapa (2 frases) + nave zero + nave noventa e nove', () => {
-  assert.equal(I.size, CONFIG.TOTAL_NAVES + 4);
+test('intenções: 32 naves + mapa (2 frases) + nave zero + nave noventa e nove + nave sair', () => {
+  assert.equal(I.size, CONFIG.TOTAL_NAVES + 5);
+  assert.equal(I.get('nave sair'), 'sair');
   assert.equal(I.get('nave zero'), 'iniciar');
   assert.equal(I.get('nave noventa e nove'), 'reiniciar');
   assert.equal(I.get('nave tres'), 'nave-03');
@@ -113,4 +114,11 @@ test('saída é sempre chave de INTENCOES ou null', () => {
     const r = normalizar(entrada, I);
     assert.ok(r === null || I.has(r), String(entrada));
   }
+});
+
+test('"nave sair" é reconhecido e não se confunde com "nave seis"', () => {
+  assert.equal(normalizar('nave sair', I), 'nave sair');
+  assert.equal(normalizar('[unk] nave sair', I), 'nave sair');
+  assert.equal(normalizar('nave seis', I), 'nave seis');
+  assert.equal(normalizar('sair', I), null);
 });

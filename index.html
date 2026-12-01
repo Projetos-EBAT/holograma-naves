@@ -7,7 +7,7 @@
   - <style>: todo o visual. As variáveis --girar, --espelho-x, --escala etc. são preenchidas pelo
     src/main.js a partir do config.js (HOLOGRAMA).
   - <body>: canvas da margem, o "palco" com as duas camadas de vídeo, a vinheta e o canvas das
-    partículas, e a tela inicial preta com o anel azul.
+    partículas, a tela inicial preta com o anel azul e a tela de carregamento com o planeta.
   - No fim carrega, nesta ordem: config.js, a biblioteca do Vosk e o src/main.js (que liga tudo).
   NA OFICINA: o texto da miniatura (og:title, og:description) e o endereço do site ficam aqui.
 ========================================================================== -->
@@ -68,6 +68,7 @@
   video.on { opacity: 1; }
   /* mapa → nave: o mapa some das bordas para o centro (raio animado), revelando a nave por trás */
   @property --dissolver { syntax: '<number>'; inherits: false; initial-value: 1.45; }
+  @property --carregado { syntax: '<number>'; inherits: true; initial-value: 0; }
   video.dissolvendo {
     -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 calc((var(--dissolver) - .45) * 100%), transparent calc(var(--dissolver) * 100%));
             mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 calc((var(--dissolver) - .45) * 100%), transparent calc(var(--dissolver) * 100%)); }
@@ -103,6 +104,31 @@
                       -webkit-mask: radial-gradient(circle, transparent 63%, #000 64%, #000 67%, transparent 68%);
                               mask: radial-gradient(circle, transparent 63%, #000 64%, #000 67%, transparent 68%); }
   @keyframes pulso { 0%, 100% { transform: scale(.88); opacity: .55; } 50% { transform: scale(1); opacity: 1; } }
+
+  /* tela de carregamento (depois do toque): o planeta flutua com brilho azul, uma partícula gira na
+     órbita e o arco em volta mostra quanto da voz já carregou (--carregado de 0 a 1). Ela só sai
+     quando o reconhecimento de voz está pronto para entender o primeiro comando. */
+  #start .planeta, #start .orbita, #start .carga { display: none; }
+  #start.carregando { cursor: default; }
+  #start.carregando .anel, #start.carregando .progresso { display: none; }
+  #start.carregando .planeta { display: block; width: 26vmin; height: 26vmin; border-radius: 50%;
+                     animation: respirar 3.2s ease-in-out infinite; }
+  #start.carregando .orbita { display: block; position: absolute; width: 38vmin; height: 38vmin; border-radius: 50%;
+                     border: .25vmin solid rgba(0, 220, 255, .18); animation: girar 4s linear infinite; }
+  #start .orbita::after { content: ''; position: absolute; top: -1vmin; left: calc(50% - 1vmin);
+                     width: 2vmin; height: 2vmin; border-radius: 50%; background: rgb(170, 240, 255);
+                     box-shadow: 0 0 2.5vmin 1vmin rgba(0, 220, 255, .8); }
+  #start.carregando .carga { display: block; position: absolute; width: 44vmin; height: 44vmin; border-radius: 50%;
+                     background: conic-gradient(rgba(0, 220, 255, .75) calc(var(--carregado, 0) * 360deg), rgba(0, 220, 255, .08) 0);
+                     -webkit-mask: radial-gradient(circle, transparent 67%, #000 68%, #000 70%, transparent 71%);
+                             mask: radial-gradient(circle, transparent 67%, #000 68%, #000 70%, transparent 71%);
+                     transition: --carregado .6s; }
+  @keyframes respirar { 0%, 100% { transform: scale(.96); filter: drop-shadow(0 0 2vmin rgba(0, 200, 255, .35)) brightness(.85); }
+                        50%      { transform: scale(1);   filter: drop-shadow(0 0 5vmin rgba(0, 220, 255, .7))  brightness(1.05); } }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  /* "nave sair": se o navegador não deixar fechar a janela, fica esta tela preta (um toque reabre o app) */
+  #fim { position: fixed; inset: 0; z-index: 2147483601; background: #000; display: none; }
+  #fim.on { display: block; }
 </style>
 </head>
 <body>
@@ -120,8 +146,12 @@
   <!-- partículas da transição ao sair de uma nave (src/visual/particulas.js, WebGL) -->
   <canvas id="particulas"></canvas>
 </div>
-<!-- tela inicial sem texto: anel azul pulsando; o anel externo mostra o download offline -->
-<div id="start" aria-label="Toque para iniciar"><div class="progresso"></div><div class="anel"></div></div>
+<!-- tela inicial sem texto: anel azul pulsando; o anel externo mostra o download offline.
+     Depois do toque vira a tela de carregamento: planeta + órbita + arco de progresso da voz. -->
+<div id="start" aria-label="Toque para iniciar"><div class="progresso"></div><div class="anel"></div>
+  <div class="carga"></div><div class="orbita"></div><img class="planeta" src="icons/planeta-carregando.png" alt=""></div>
+<!-- tela preta de "nave sair" (só aparece se o navegador não permitir fechar o app) -->
+<div id="fim" aria-label="Aplicativo encerrado. Toque para abrir de novo"></div>
 
 <!-- ordem importa: primeiro a configuração, depois o Vosk (reconhecimento de voz), por último o app -->
 <script src="config.js"></script>

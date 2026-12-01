@@ -24,6 +24,10 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 ### 2. No dia a dia
 - Abra o app pelo ícone. Se aparecer a tela preta com o anel azul, toque em qualquer lugar dela: o navegador exige
   um toque para liberar o som.
+- Em seguida aparece a **tela de carregamento**: o planeta brilhando, uma partícula girando na órbita e um arco azul
+  que se completa enquanto o reconhecimento de voz carrega. Espere essa tela sumir sozinha (alguns segundos,
+  mais em celulares mais simples) e só então fale o primeiro comando: a partir daí ele é entendido de primeira.
+- Para **fechar o app** sem tocar no celular, fale **"nave sair"**.
 - Coloque o celular **de tela para baixo** no topo da caixa, com o acetato inclinado a 45° por baixo dele, e fale
   os comandos. A tela fica travada deitada (não gira sozinha) e a imagem já sai espelhada para o reflexo ler certo.
 - Posição: o **topo da imagem** (o lado de cima do vídeo) fica virado para o **fundo** da caixa, longe de quem assiste.
@@ -46,7 +50,8 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 |---|---|
 | "nave zero" | **Inicia**: toca a abertura com o planeta (`iniciar.mp4`) e, com um fade, entra no mapa (`mapa.mp4`), onde fica parado esperando o próximo comando |
 | "mapa" ou "nave mapa" | Mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
-| "nave noventa e nove" | **Encerra** e volta ao começo. No mapa: vai direto (sem partículas) para `iniciar-v.mp4` e, com um fade, para `iniciar.mp4`, que recomeça sozinho. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue direto para `iniciar-v.mp4` e o fade para `iniciar.mp4` |
+| "nave sair" | **Fecha o aplicativo**: desliga microfone, música e vídeos e fecha a janela. Se o navegador não deixar fechar (por exemplo, aberto numa aba comum do Chrome em vez do ícone instalado), a tela fica preta; um toque nela abre o app de novo, do começo |
+| "nave noventa e nove" | **Encerra a viagem** e volta ao começo. No mapa: vai direto (sem partículas) para `iniciar-v.mp4` e, com um fade, para `iniciar.mp4`, que recomeça sozinho. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue direto para `iniciar-v.mp4` e o fade para `iniciar.mp4` |
 
 **Naves** (do mapa, as bordas do mapa esmaecem até surgir o retângulo da nave, sem partículas. As partículas só aparecem ao **sair** de uma nave: se já estiver numa nave e chamar outra, a atual explode em partículas, o retorno dela se forma com essas mesmas partículas e a nova nave entra em seguida)
 
@@ -92,6 +97,7 @@ Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *de
 2. *"mapa"*: o mapa com todas as naves.
 3. *"nave doze"*: vai para a Nave 12. Depois *"nave trinta"* troca direto para a Nave 30.
 4. *"nave noventa e nove"*: encerra e volta ao planeta.
+5. *"nave sair"*: fecha o aplicativo.
 
 **Se um comando não funcionar**
 - Espere a transição acabar e repita, falando um pouco mais devagar.
@@ -159,11 +165,11 @@ Tudo roda **dentro do celular**: nenhuma chamada a servidor, CDN ou API depois d
 ### Estrutura
 
 ```
-index.html              tela (2 vídeos, partículas, vinheta, tela de toque)
+index.html              tela (2 vídeos, partículas, vinheta, tela de toque e de carregamento)
 config.js               todas as constantes: voz, holograma, partículas, trilha, cache
 sw.js                   service worker (offline)
 manifest.webmanifest    instalação do PWA (nome, ícones, tela cheia)
-icons/                  ícones do app instalado (gerados de src/imagem/Icon_Planeta.png) e miniatura de compartilhar
+icons/                  ícones do app instalado e planeta da tela de carregamento (gerados de src/imagem/Icon_Planeta.png) e miniatura de compartilhar
 src/
   main.js               liga tudo
   comum/intencoes.js    frases de comando → destino; gera a gramática do Vosk
@@ -220,7 +226,7 @@ microfone
 | `src/video/player.js` | duas camadas de vídeo, fade e bordas | (raramente) |
 | `src/visual/particulas.js` e `shaders.js` | o efeito do vídeo virando partículas | avançado: forma e movimento |
 | `src/visual/margem.js` | partículas decorativas na margem | (pelo `config.js`) |
-| `src/pwa/quiosque.js` | microfone, tela cheia, tela travada, vigia | (raramente) |
+| `src/pwa/quiosque.js` | microfone, tela cheia, tela travada, tela de carregamento, "nave sair", vigia | (raramente) |
 | `src/pwa/cache.js` e `sw.js` | modo offline | (só a versão do cache) |
 | `tests/` | testes automáticos (`node --test`) | atualizar quando mudar uma regra |
 
@@ -303,12 +309,14 @@ Mais detalhes (celular pela rede local, cabo USB, offline) em [`COMO_TESTAR.md`]
 
 Este projeto foi desenvolvido pelo **Claude** (Anthropic), junto com a experiência de duas pessoas:
 
-- **Iara**, que começou a programação com o modelo **Vosk** usando a versão gratuita do Claude, intercalando com
-  ajustes manuais, e que **escolheu a trilha sonora**.
-  LinkedIn: _(em breve)_
-- **Marina**, responsável pela **idealização**, pela **criação dos vídeos no Google Earth** e pela continuação do
-  código-base da Iara junto com o **Claude Pro**. Foi dela também a sugestão de adicionar uma trilha sonora.
-  LinkedIn: [linkedin.com/in/marinamicas](https://www.linkedin.com/in/marinamicas/)
+- **Iara Bartalini**, que começou a programação com o modelo **Vosk** usando a versão gratuita do Claude,
+  intercalando com ajustes manuais, e que **escolheu a trilha sonora**.
+  LinkedIn: [linkedin.com/in/iaiakedemy](https://www.linkedin.com/in/iaiakedemy) ·
+  Behance: [behance.net/im2b_criativando](https://www.behance.net/im2b_criativando)
+- **Marina Micas**, responsável pela **idealização**, pela **criação dos vídeos no Google Earth** e pela continuação
+  do código-base da Iara junto com o **Claude Pro**. Foi dela também a sugestão de adicionar uma trilha sonora.
+  LinkedIn: [linkedin.com/in/marinamicas](https://www.linkedin.com/in/marinamicas/) ·
+  Portfólio (ainda em atualização): [marinamicas.github.io/marina-portfolio](https://marinamicas.github.io/marina-portfolio/)
 
 Nós duas estamos fazendo este aplicativo como **projeto final do curso** da
 [Escola Brasileira de Arte e Tecnologia (EBAT), polo Rio de Janeiro](https://ebat.com.br/rio/).
