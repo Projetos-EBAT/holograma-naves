@@ -10,8 +10,8 @@
  *     e o próprio vídeo passa a ser desenhado no WebGL como uma "textura ao vivo" (continua tocando).
  *   - São três camadas desenhadas por cima uma da outra:
  *       1. o vídeo (um retângulo do tamanho da tela de vídeo)
- *       2. cacos: ~1.760 triângulos, cada um com um pedaço da imagem
- *       3. poeira: 7.000 pontinhos de luz
+ *       2. cacos: ~1.150 triângulos, cada um com um pedaço da imagem (PARTICULAS.CACOS_X x CACOS_Y x 2)
+ *       3. poeira: 4.000 pontinhos de luz (PARTICULAS.POEIRA)
  *   - O movimento de cada pedaço é calculado nos SHADERS (pequenos programas que rodam na placa de
  *     vídeo), no arquivo shaders.js. Aqui só preparamos as formas e controlamos o tempo.
  *   - uS = quanto da imagem já se desfez (0 = inteira). Na 1ª metade uS sobe (explode); no meio o

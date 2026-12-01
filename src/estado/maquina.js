@@ -117,14 +117,15 @@ export function plano(atual, destino, opcoes = {}) {
  * COMANDO NO MEIO DE UMA SEQUÊNCIA: chega um destino novo enquanto o clipe `clipNaTela` está tocando
  * (há `tocouMs` milissegundos). Responde o que fazer, sem esperar a sequência antiga terminar:
  *   { cortar: true,  passos }  interrompe o clipe agora e segue `passos` a partir da imagem atual
- *   { cortar: false, passos }  deixa o clipe terminar (ele é um voo de volta) e depois segue `passos`
+ *   { cortar: false, passos }  deixa o clipe terminar e depois segue `passos` (só no 99 durante um voo de volta)
  *   null                       o comando não muda nada (ex.: "nave zero" fora do planeta)
  * Regras:
  *   - voo de entrada de uma nave (nave-XX): corta. Se a nave mal começou (até CEDO_MS), conta como
  *     se ainda estivesse no mapa; senão, conta como já estando na nave (sai com partículas).
  *   - mapa e planeta (iniciar): cortam e seguem as regras normais desses lugares.
- *   - voos de volta (nave-XX-v, iniciar-v): não cortam; quando terminam, o app já está no mapa
- *     (ou no planeta) e segue direto para o novo destino.
+ *   - voos de volta (nave-XX-v, iniciar-v): também cortam. Para uma nave, as bordas do voo se
+ *     desfazem revelando a nave nova; para o mapa, um fade. Só o "nave noventa e nove" no meio de
+ *     um voo de volta de nave espera o voo terminar (ele precisa sair do enquadramento do mapa).
  */
 export const CEDO_MS = 1000;
 export function planoInterrompido(clipNaTela, destino, opcoes = {}, tocouMs = Infinity) {
@@ -149,17 +150,17 @@ export function planoInterrompido(clipNaTela, destino, opcoes = {}, tocouMs = In
     if (destino === 'reiniciar') return null;                    // já está no planeta
     return corta(plano('iniciar', destino, opcoes));
   }
-  // voo de volta de uma nave: termina no enquadramento do mapa
+  // voo de volta de uma nave (indo para o mapa): corta e vai direto
   if (clipNaTela.endsWith('-v') && clipNaTela !== 'iniciar-v') {
-    if (ehNave) return depois([clip(destino)]);
-    if (destino === 'mapa') return depois([F, clip('mapa')]);
+    if (ehNave) return corta([B, clip(destino)]);
+    if (destino === 'mapa') return corta([F, clip('mapa')]);
     if (destino === 'reiniciar') return depois([clip('iniciar-v'), F, clip('iniciar')]);
     return null;
   }
-  // voo de volta ao planeta: termina no planeta
+  // voo de volta ao planeta (depois do 99): corta e segue as regras do planeta
   if (clipNaTela === 'iniciar-v') {
     if (destino === 'reiniciar') return null;
-    return depois(comP(plano('iniciar', destino, opcoes)));
+    return corta(comP(plano('iniciar', destino, opcoes)));
   }
   return null;
 }

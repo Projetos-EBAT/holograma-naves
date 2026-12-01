@@ -43,9 +43,11 @@ self.addEventListener('activate', e => {
     const vids = await caches.open(V.VIDEOS);
     for (const k of await caches.keys()) {
       if (NOSSOS.includes(k)) continue;
-      // migra vídeos de caches antigos (ex.: 'naves-v2' da versão anterior) para não baixar de novo
+      // migra vídeos de caches antigos (ex.: 'naves-v2' da versão anterior) para não baixar de novo.
+      // Exceção: um cache de vídeos de versão anterior ('naves-videos-v1'…) NÃO é migrado — se a versão
+      // de VIDEOS mudou é porque os vídeos foram trocados (ex.: v2 = 720p mais leves) e devem vir novos.
       const antigo = await caches.open(k);
-      for (const req of await antigo.keys()) {
+      if (!k.startsWith('naves-videos-')) for (const req of await antigo.keys()) {
         if (/\/videos\/[^/]+\.mp4$/.test(new URL(req.url).pathname) && !(await vids.match(req))) {
           const r = await antigo.match(req);
           if (r && r.ok) await vids.put(req, r);

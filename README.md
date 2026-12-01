@@ -15,7 +15,7 @@ botão nem menu, e depois de instalado o app **funciona sem internet**.
 1. No **Chrome do Android**, abra o endereço do app no GitHub Pages
    **https://projetos-ebat.github.io/holograma-naves/**
 2. Permita o **microfone** quando o Android perguntar. Isso acontece assim que o app abre.
-3. Espere o **anel azul externo** completar a volta. É o download dos vídeos para o modo offline (cerca de 780 MB),
+3. Espere o **anel azul externo** completar a volta. É o download dos vídeos para o modo offline (cerca de 320 MB),
    então use Wi-Fi e deixe a tela ligada.
 4. Menu **⋮ → Instalar app** (ou "Adicionar à tela inicial").
 
@@ -38,7 +38,8 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 
 **Como falar**
 - Fale **"nave"** e depois o **número por extenso**, num tom normal, perto do celular. Exemplo: *"nave cinco"*.
-- Pode falar **a qualquer momento**, inclusive durante um vídeo ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. Só os voos de volta de uma nave (e de volta ao planeta) terminam antes, porque já levam ao mapa.
+- Pode falar **a qualquer momento**, inclusive durante um vídeo, um voo de volta ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. (Só o "nave noventa e nove" dito no meio do voo de volta de uma nave espera esse voo terminar.)
+- Os voos de volta (`nave-NN-v.mp4` e `iniciar-v.mp4`) tocam 60% mais rápido, porque são só o caminho até o próximo lugar (`VIDEO.VELOCIDADE_RETORNO`).
 - Repetir o mesmo comando enquanto o app já está indo para lá não reinicia nada.
 - Não precisa tocar em nada: o microfone fica sempre ouvindo. Quando alguém fala, a música abaixa sozinha para não atrapalhar.
 - O app só entende as frases da lista abaixo. Qualquer outra conversa perto do celular é ignorada.
@@ -112,9 +113,9 @@ Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *de
 |---|---|---|
 | Sistema | Android 10 com Chrome atualizado | Android 12 ou mais novo |
 | Memória (RAM) | 3 GB | 4 GB ou mais |
-| Espaço livre | 1,5 GB (o app guarda ≈ 770 MB para o modo offline) | 3 GB |
+| Espaço livre | 1 GB (o app guarda ≈ 320 MB para o modo offline) | 2 GB |
 | Processador | intermediário de 2019 para cá (ex.: Snapdragon 660, MediaTek Helio G85) | Snapdragon 7 / Helio G9x ou melhor |
-| Tela | HD (720p) | Full HD (1080p), com brilho alto |
+| Tela | HD (720p) | HD ou Full HD, com brilho alto (os vídeos são 720p) |
 | Outros | microfone e alto-falante funcionando, sem capa cobrindo | carregador ligado durante a exposição |
 
 Em aparelhos mais fracos a voz demora a responder e as partículas travam. **iPhone não é recomendado**: o
@@ -154,7 +155,7 @@ Tudo roda **dentro do celular**: nenhuma chamada a servidor, CDN ou API depois d
 | Reconhecimento de voz | [Vosk](https://alphacephei.com/vosk/) (`vosk-browser` 0.0.8, WebAssembly) com o modelo `vosk-model-small-pt-0.3` e **gramática fechada** (só as frases dos comandos), confiança mínima por palavra |
 | Detector de fala | [Silero VAD v5](https://github.com/snakers4/silero-vad) no [ONNX Runtime Web](https://onnxruntime.ai/) (WASM): abaixa a trilha sonora enquanto alguém fala |
 | Captura de áudio | Web Audio API + **AudioWorklet** (reamostragem para 16 kHz) |
-| Transição | [Three.js](https://threejs.org/) r187 com *shaders* GLSL próprios: no instante da troca, o próprio vídeo (ao vivo) se quebra do centro para as bordas em ~1.760 cacos e 7 mil pontos de poeira de luz que se espalham para todos os lados até a moldura; depois os mesmos pedaços voltam de onde pararam, pelo caminho inverso, e se encaixam formando o próximo vídeo (3,2 s no total) |
+| Transição | [Three.js](https://threejs.org/) r187 com *shaders* GLSL próprios: no instante da troca, o próprio vídeo (ao vivo) se quebra do centro para as bordas em ~1.150 cacos e 4 mil pontos de poeira de luz que se espalham para todos os lados até a moldura; depois os mesmos pedaços voltam de onde pararam, pelo caminho inverso, e se encaixam formando o próximo vídeo (2 s no total) |
 | Partículas da margem | Canvas 2D, girando em volta do vídeo na área escura |
 | Vídeo | Duas camadas `<video>` alternadas (sem quadro preto entre vídeos), vinheta escura nos vídeos claros |
 | Offline e instalação | **PWA**: Service Worker com 3 caches versionados (app, modelos, vídeos), suporte a `Range` para vídeo, `storage.persist()` |
@@ -233,7 +234,7 @@ microfone
 ### Adaptar para novos pontos (resumo)
 
 1. **Vídeos**: grave no Google Earth (Google Earth Studio, ou Google Earth Pro com gravação de tela) o voo de entrada (do mapa até o ponto) e o de saída (do ponto até o
-   mapa), começando e terminando no mesmo enquadramento do `mapa.mp4`. Exporte em MP4 (H.264, 1920x1080).
+   mapa), começando e terminando no mesmo enquadramento do `mapa.mp4`. Exporte em MP4 (H.264) e converta para 1280x720, sem áudio, com o comando do item "Vídeos leves" abaixo.
 2. **Nomes**: salve como `videos/nave-33.mp4` e `videos/nave-33-v.mp4` (o `renomear-videos.sh` ajuda).
 3. **Código**: em `config.js`, mude `TOTAL_NAVES` para 33. O comando "nave trinta e três" passa a existir sozinho
    (`intencoes.js` monta os números por extenso até 98; 99 é reservado para voltar ao início).
@@ -242,6 +243,13 @@ microfone
    com cedilha). Toda palavra nova precisa existir no vocabulário do modelo.
 5. **Cache**: aumente `CACHE_VERSOES.APP` (e `VIDEOS`, se trocou vídeos), rode `node --test` e teste com
    `python servidor.py`.
+
+**Vídeos leves**: os vídeos do app ficam em 1280x720 (720p), sem áudio, com um quadro-chave por segundo, para o
+celular decodificar dois ao mesmo tempo nas transições sem travar. Para converter um vídeo novo (com o
+[FFmpeg](https://ffmpeg.org/) instalado):
+```
+ffmpeg -i entrada.mp4 -vf scale=1280:720:flags=lanczos -c:v libx264 -preset medium -crf 23 -profile:v high -pix_fmt yuv420p -g 30 -keyint_min 30 -sc_threshold 0 -movflags +faststart -an videos/nave-33.mp4
+```
 
 Detalhes, exercícios e cronograma: plano da oficina (`docs/Oficina_Holograma_Naves.docx`).
 
@@ -254,7 +262,9 @@ Detalhes, exercícios e cronograma: plano da oficina (`docs/Oficina_Holograma_Na
 | Girar conforme a posição do celular | `HOLOGRAMA.GIRAR`: 0, 90, 180 ou 270 |
 | Bordas escuras mais fortes ou mais finas | `HOLOGRAMA.VINHETA.INTENSIDADE` e `RAIO_LIVRE` |
 | Mais ou menos partículas na margem | `HOLOGRAMA.MARGEM.QUANTIDADE` |
-| Volume da música | `TRILHA.VOLUME` e `TRILHA.VOLUME_DURANTE_FALA` |
+| Volume da música | `TRILHA.VOLUME` e `TRILHA.VOLUME_DURANTE_FALA` (música mais baixa = comandos entendidos melhor) |
+| Transições mais rápidas ou mais lentas | `VIDEO.BORDAS_MS` (mapa → nave), `VIDEO.FADE_MS`, `PARTICULAS.DURACAO_MS` e `VIDEO.VELOCIDADE_RETORNO` (velocidade dos voos de volta) |
+| Partículas mais leves (celular fraco) | `PARTICULAS.CACOS_X`, `CACOS_Y` e `POEIRA` (menos = mais leve) |
 | Voz mais ou menos exigente | `VOZ.VOSK_CONF_MIN` (0.45 = padrão; maior = mais exigente) |
 
 **Sempre que mudar algum arquivo do app**, aumente `CACHE_VERSOES.APP` (ex.: `naves-app-v6` → `naves-app-v7`) para o
@@ -276,7 +286,7 @@ celular buscar a versão nova. Ao trocar a trilha, aumente `CACHE_VERSOES.MODELO
    git remote add origin https://github.com/Projetos-EBAT/holograma-naves.git
    git push -u origin main
    ```
-   Se o envio cair no meio (são ~780 MB), rode antes `git config http.postBuffer 524288000` e tente de novo.
+   Se o envio cair no meio (são ~320 MB), rode antes `git config http.postBuffer 524288000` e tente de novo.
 2. No repositório: **Settings → Pages → Build and deployment → Source: Deploy from a branch**,
    branch `main`, pasta `/ (root)`, **Save**.
 3. Em alguns minutos o endereço aparece no topo dessa página (https://projetos-ebat.github.io/holograma-naves/). Ele já é HTTPS, então microfone, instalação e modo
@@ -289,8 +299,8 @@ celular buscar a versão nova. Ao trocar a trilha, aumente `CACHE_VERSOES.MODELO
 
 Observações:
 - O arquivo `.nojekyll` faz o GitHub servir os arquivos exatamente como estão. Não apague.
-- O GitHub Pages aceita sites de até 1 GB e cerca de 100 GB de tráfego por mês. Cada instalação baixa ~780 MB,
-  então dá para umas 120 instalações por mês. Depois de instalado, o app não usa mais a internet.
+- O GitHub Pages aceita sites de até 1 GB e cerca de 100 GB de tráfego por mês. Cada instalação baixa ~320 MB,
+  então dá para umas 300 instalações por mês. Depois de instalado, o app não usa mais a internet.
 - Para atualizar: mude os arquivos, aumente `CACHE_VERSOES.APP`, faça `git push`. No celular, abra o app com
   internet e feche e abra de novo.
 

@@ -2,7 +2,7 @@
 
 ## 0. Pelo GitHub Pages (jeito mais fácil)
 Abra no Chrome do celular o endereço do Pages (`https://projetos-ebat.github.io/holograma-naves/`), espere o anel
-completar (download de ~780 MB, use Wi-Fi) e instale pelo menu ⋮ → **Instalar app**. Depois funciona sem internet.
+completar (download de ~320 MB, use Wi-Fi) e instale pelo menu ⋮ → **Instalar app**. Depois funciona sem internet.
 Passo a passo de publicação: `README.md`.
 
 ## 1. No PC

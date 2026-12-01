@@ -92,7 +92,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   // Se a parcial já é um comando completo, que não pode virar outro maior (ex.: "nave cinco"; mas
   // "nave vinte" pode virar "nave vinte e um", então esse espera o final), e ficou igual por
   // VOSK_PARCIAL_MS, o comando é entregue na hora. O final que chegar depois com o mesmo comando é ignorado.
-  // Por segurança só vale quando o detector de fala (VAD) confirma que alguém está falando.
+  // Por segurança só vale quando o detector de fala (VAD) confirma que alguém falou há pouco (PARCIAL_JANELA_MS).
   const frasesGramatica = (gramatica || []).filter(g => g !== '[unk]');
   const podeCrescer = txt => frasesGramatica.some(g => g.startsWith(txt + ' '));
   let falando = false, fimFalaEm = 0;           // estado do VAD
@@ -106,7 +106,10 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     if (!txt) { parcial = ''; return; }
     if (txt !== parcial) { parcial = txt; parcialDesde = agora; return; }
     if (!(V.VOSK_PARCIAL_MS > 0) || agora - parcialDesde < V.VOSK_PARCIAL_MS) return;
-    if (est.vad !== 'ok' || !(falando || agora - fimFalaEm < 1500)) return;    // ninguém falando: ignora
+    // só vale se o detector de fala (VAD) ouviu alguém agora ou há pouco (no celular ele chega atrasado);
+    // sem VAD funcionando (falhou ou ainda carregando), a parcial vale sozinha
+    const janela = V.PARCIAL_JANELA_MS || 3000;
+    if (est.vad === 'ok' && !(falando || agora - fimFalaEm < janela)) return;      // ninguém falando: ignora
     if (txt.includes('[unk]') || !frasesGramatica.includes(txt) || podeCrescer(txt)) return;
     const frase = normalizar(txt);
     if (!frase || (frase === entreguePorParcial && agora - entregueEm < 3000)) return;

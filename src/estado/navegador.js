@@ -8,8 +8,7 @@
  * DETALHES IMPORTANTES
  *   - busy (ocupado): enquanto uma sequência roda, um comando novo NÃO espera ela acabar: o vídeo que
  *     está tocando é cortado na hora e o app segue para o novo destino a partir da imagem atual
- *     (regras em planoInterrompido(), no maquina.js). Só os voos de volta (nave-XX-v, iniciar-v) vão
- *     até o fim, porque terminam no mapa/planeta e dali o app segue direto. Repetir o mesmo comando
+ *     (regras em planoInterrompido(), no maquina.js), inclusive no meio dos voos de volta. Repetir o mesmo comando
  *     enquanto o app já vai para lá não faz nada (quem repete porque achou que não foi ouvido não
  *     reinicia a viagem).
  *   - Pré-carregamento: enquanto um vídeo toca, o próximo já carrega na outra camada do player,
@@ -27,17 +26,23 @@ import { plano, planoInterrompido, estadoAposClipe, ESTADO_INICIAL } from './maq
 export function criarNavegador({ player, transicao = null, opcoesPlano = {}, antecedenciaMs = 0, fadeMs = 700, bordasMs = 1800, log = console }) {
   // atual = onde o app está; busy = executando agora; pendente = comando para depois da sequência.
   // destinoEmCurso = para onde a sequência atual vai; pedido = comando novo que chegou no meio dela.
-  // sinal = "botão de corte" do clipe que está tocando (sinal.cortavel = false nos voos de volta).
+  // sinal = "botão de corte" do clipe que está tocando.
   // parado = o app foi encerrado ("nave sair"): nada mais toca.
   // naTela/inicioClip = qual clipe está na tela e desde quando (para decidir como sair dele).
   let atual = ESTADO_INICIAL, busy = false, desde = 0, pendente = null;
   let destinoEmCurso = null, pedido = null, sinal = null, naTela = null, inicioClip = 0, parado = false;
 
   // Cria um sinal de corte: player.tocarPreparado() para de esperar o fim do vídeo quando cortar() é chamado.
-  function criarSinal(cortavel) {
-    const sn = { cortado: false, aoCortar: null, cortavel };
+  function criarSinal() {
+    const sn = { cortado: false, aoCortar: null };
     sn.cortar = () => { if (sn.cortado) return; sn.cortado = true; if (sn.aoCortar) sn.aoCortar(); };
     return sn;
+  }
+
+  // true se um comando novo deve interromper agora o clipe `clip` (que tocou `ms` milissegundos).
+  function deveCortar(clip, destino, ms) {
+    const r = planoInterrompido(clip, destino, opcoesPlano, ms);
+    return !!(r && r.cortar);
   }
 
   // Percorre a lista de passos. Passos de efeito (partículas, fade, bordas) só ligam uma "bandeira";
@@ -57,10 +62,10 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       // para as partículas ficarem centradas exatamente na troca
       const vemTransicao = transicao && passos[i + 1] && passos[i + 1].tipo === 'particulas' && passos[i + 2];
       const opc = { antecedenciaMs: vemTransicao ? antecedenciaMs : (vemFade ? fadeMs : 0) };
-      // Voos de volta (-v) vão até o fim; os outros clipes podem ser cortados por um comando novo.
-      // (Qualquer clipe é cortado quando o app é encerrado.)
-      sinal = criarSinal(!passo.clip.endsWith('-v'));
-      if (sinal.cortavel && pedido) sinal.cortar(); // o comando novo chegou durante o efeito: corta já
+      // Todo clipe pode ser cortado por um comando novo (quando a regra de planoInterrompido manda cortar)
+      // e por "nave sair".
+      sinal = criarSinal();
+      if (pedido && deveCortar(passo.clip, pedido, 0)) sinal.cortar();  // chegou durante o efeito: corta já
       if (parado) sinal.cortar();
       opc.sinal = sinal;
       // enquanto este clipe toca, o próximo já é carregado na outra camada (a troca sai sem espera)
@@ -157,7 +162,7 @@ export function criarNavegador({ player, transicao = null, opcoesPlano = {}, ant
       // repetir o destino para onde o app já está indo não reinicia nada
       if (destino === destinoEmCurso) return 'ja-indo';
       pedido = destino;                             // só o último comando vale
-      if (sinal && sinal.cortavel) sinal.cortar();  // corta o clipe que está tocando (se ele permitir)
+      if (sinal && deveCortar(naTela, destino, performance.now() - inicioClip)) sinal.cortar();  // corta o clipe da tela
       return 'trocando';
     }
     const passos = plano(atual, destino, opcoesPlano);

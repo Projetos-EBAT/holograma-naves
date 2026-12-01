@@ -11,7 +11,7 @@
  *     deixar fechar, fica uma tela preta, e um toque nela abre o app de novo.
  *   - Tela cheia e tela travada deitada (o celular fica de tela para baixo na caixa).
  *   - Wake Lock: impede a tela de apagar sozinha.
- *   - storage.persist(): pede ao navegador para não apagar os ≈ 800 MB guardados.
+ *   - storage.persist(): pede ao navegador para não apagar os ≈ 320 MB guardados.
  *   - Vigia (watchdog): se a voz parar de receber áudio, reinicia; se a navegação travar, recarrega.
  *
  * USO

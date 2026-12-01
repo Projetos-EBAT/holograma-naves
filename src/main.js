@@ -67,6 +67,8 @@ const player = criarPlayer({
   timeoutCarregarMs: C.VIDEO.TIMEOUT_CARREGAR_MS,
   margemDuracaoMs: C.VIDEO.MARGEM_DURACAO_MS,
   aoTrocar: clip => vinheta(clip),
+  // voos de volta (nave-XX-v, iniciar-v) tocam mais rápido: são só o caminho até o próximo lugar
+  velocidade: clip => (/-v$/.test(clip) ? C.VIDEO.VELOCIDADE_RETORNO || 1 : 1),
 });
 
 /* ---------- vinheta: bordas escuras nos vídeos de fundo claro (config.js → HOLOGRAMA.VINHETA) ---------- */

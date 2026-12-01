@@ -7,7 +7,7 @@ Responda e documente em **português do Brasil**.
 ## Regras invioláveis
 1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`.
 2. **Zero rede em runtime**: nada de CDN, fontes externas ou APIs. Todo asset fica em `lib/`, `model/`, `videos/` e entra no cache do `sw.js`.
-3. Nunca editar `videos/*.mp4`, `model/*` ou `lib/vosk.js`. Arquivos sem uso saem do repositório (o histórico fica no git).
+3. Nunca editar `videos/*.mp4`, `model/*` ou `lib/vosk.js` sem autorização da usuária (em 2026-12-01 ela autorizou converter os vídeos para 720p; ao trocar vídeos, aumentar `CACHE_VERSOES.VIDEOS`). Arquivos sem uso saem do repositório (o histórico fica no git).
 4. Contratos entre módulos (seção 2.4 de `01_ENTREGA_OPUS_ARQUITETURA.md`) só mudam com o `arquiteto-revisor`.
 5. Uma tarefa do backlog (`Txx`) por sessão. Ao terminar, atualizar `STATUS.md`.
 6. Nada de código de produção sem o **APROVADO** do usuário para a fase em curso.
@@ -23,8 +23,8 @@ Responda e documente em **português do Brasil**.
 | `src/video/player.js` | 2 camadas de vídeo, timeouts |
 | `src/visual/` | Partículas em espiral (Three.js `Points` + shaders) |
 | `src/voz/` | AudioWorklet, Vosk, Silero VAD (abaixa a trilha), normalizador |
-| `src/pwa/quiosque.js` | Overlay de toque, fullscreen, Wake Lock, `storage.persist()`, watchdog |
-| `videos/` | `iniciar`, `iniciar-v`, `mapa`, `nave-NN`, `nave-NN-v` (1080p, ~700 MB) |
+| `src/pwa/quiosque.js` | Overlay de toque e tela de carregamento (planeta) até a voz ficar pronta, fullscreen, Wake Lock, `storage.persist()`, watchdog, `encerrar()` ("nave sair") |
+| `videos/` | `iniciar`, `iniciar-v`, `mapa`, `nave-NN`, `nave-NN-v` (720p H.264 sem áudio, GOP 1 s, faststart; ~240 MB) |
 | `src/qa.js` | Ajudantes de teste no console |
 | `lib/three`, `lib/ort` | Three.js r187 e ONNX Runtime Web WASM (asyncify, para o VAD) — locais |
 | `model/` | Vosk `.tar.gz`, `silero_vad_v5.onnx` |
@@ -39,12 +39,12 @@ Responda e documente em **português do Brasil**.
 Estados: `repouso` (1º quadro de iniciar.mp4), `iniciar` (planeta), `mapa`, `nave-NN`. Partículas só ao SAIR de uma nave:
 nave → outra nave = partículas → `nave-NN-v` (se forma com as partículas) → nova nave; nave → mapa = partículas → `nave-NN-v` → fade → `mapa`.
 Mapa/planeta → nave = bordas do mapa esmaecem (passo `bordas`, `VIDEO.BORDAS_MS`). "nave zero" = `iniciar` → fade → `mapa` (para no mapa).
-"nave noventa e nove": [partículas → `nave-NN-v`] → `iniciar-v.mp4` → fade → `iniciar.mp4`. Naves, mapa e 99 funcionam de qualquer tela (desde o planeta). Durante a sequência (`busy`) comandos são ignorados.
+"nave noventa e nove": [partículas → `nave-NN-v`] → `iniciar-v.mp4` → fade → `iniciar.mp4`. Naves, mapa e 99 funcionam de qualquer tela (desde o planeta). Comando dito durante uma sequência (`busy`) corta o vídeo em andamento e segue para o novo destino (`planoInterrompido()` em `maquina.js`); repetir o destino em curso é ignorado. Voos de volta (`-v`) tocam a `VIDEO.VELOCIDADE_RETORNO`.
 Regras completas: cabeçalho de `src/estado/maquina.js`.
 
 ## Comandos de voz
 "nave zero" → inicia (iniciar.mp4); "nave noventa e nove" → volta ao início; "mapa" / "nave mapa" → mapa;
-"nave um" … "nave trinta e dois" → naves. Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
+"nave um" … "nave trinta e dois" → naves; "nave sair" → fecha o app (`encerrar()` em `main.js`). Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
 `dezessete/dezassete`, `dezenove/dezanove`. Todas as palavras existem no vocabulário do `vosk-model-small-pt-0.3`.
 
 ## Holograma

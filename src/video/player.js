@@ -16,6 +16,7 @@
  *   dissolverBordas               mapa → nave: as bordas somem revelando o próximo
  *   quadroAtual()                 o <video> que está na frente
  *   parar()                       "nave sair": pausa as duas camadas e não toca mais nada
+ *   velocidade(clip)              (opção de criarPlayer) acelera os voos de volta; vem do config.js
  *
  * NA OFICINA
  *   Os nomes dos vídeos são sempre videos/<nome>.mp4 (veja a função url). Se um vídeo não carrega,
@@ -38,7 +39,8 @@ const comTimeout = (p, ms, rotulo) => Promise.race([p,
 // Espera `n` quadros de tela (≈ 16 ms cada) — tempo para o navegador desenhar a mudança.
 const quadros = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
 
-export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null }) {
+// velocidade(clip) → 1 = normal; > 1 toca mais rápido (usado nos voos de volta, config.js → VIDEO.VELOCIDADE_RETORNO).
+export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null, velocidade = () => 1 }) {
   // frente = camada visível; z = contador de profundidade (quem tem o maior fica por cima).
   const [a, b] = camadas;
   let frente = a, z = 1, parado = false;
@@ -67,6 +69,9 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
       el.currentTime = 0;
       await esperarEvento(el, ['seeked'], timeoutCarregarMs, `voltar ao início de ${clip}`).catch(() => {});
     }
+    // velocidade do clipe (o load() volta tudo para 1; por isso é aplicada aqui, depois de carregar)
+    const v = Number(velocidade(clip)) || 1;
+    el.defaultPlaybackRate = v; el.playbackRate = v;
     return el;
   }
 
@@ -131,7 +136,9 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
       const iv = setInterval(() => {
         const agora = performance.now();
         if (el.ended) return fim(res);
-        if (antecedenciaMs && Number.isFinite(el.duration) && (el.duration - el.currentTime) * 1000 <= antecedenciaMs) return fim(res);
+        // tempo que falta em tempo REAL (um clipe acelerado termina antes): divide pela velocidade
+        const faltaMs = (el.duration - el.currentTime) * 1000 / (el.playbackRate || 1);
+        if (antecedenciaMs && Number.isFinite(el.duration) && faltaMs <= antecedenciaMs) return fim(res);
         if (el.currentTime !== ultimoT) { ultimoT = el.currentTime; ultimoAvanco = agora; }
         else if (el.paused && !parado) el.play().catch(() => {});   // retoma se o navegador pausou
         if (agora - ultimoAvanco > timeoutCarregarMs) fim(rej, new Error(`vídeo ${clip} parado há ${timeoutCarregarMs} ms`));

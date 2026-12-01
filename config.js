@@ -35,8 +35,9 @@
     /* ---- Vídeo / navegação ---- */
     // Tempos das trocas de vídeo.
     VIDEO: {
-      BORDAS_MS: 1800,         // mapa → nave: tempo do esmaecimento das bordas do mapa até a nave aparecer inteira
-      FADE_MS: 1500,                       // fade out + fade in entre iniciar-v e iniciar (planetas em posições diferentes)
+      BORDAS_MS: 1000,                     // mapa → nave: tempo do esmaecimento das bordas do mapa até a nave aparecer inteira (era 1800)
+      FADE_MS: 700,                        // fade out + fade in (ex.: entre iniciar-v e iniciar, ou ao entrar no mapa) (era 1500)
+      VELOCIDADE_RETORNO: 1.6,             // voos de volta (nave-XX-v e iniciar-v) tocam mais rápido: 1 = normal, 1.6 = 60% mais rápido
       TIMEOUT_CARREGAR_MS: 8000,           // espera máxima por canplaythrough (corrige travamento de busy)
       MARGEM_DURACAO_MS: 4000,             // timeout de 'ended' = duração do clipe + esta margem
       BUSY_MAX_MS: 60000,                  // watchdog: busy acima disso força estado seguro
@@ -49,7 +50,8 @@
       TAXA_AMOSTRAGEM: 16000,
       VOSK_CONF_MIN: 0.45,                 // confiança mínima por palavra (sem contar o "e"); 0.6 descartava comandos certos
       VOSK_JUNTAR_MS: 1500,                // junta um comando que o Vosk entregou em dois pedaços
-      VOSK_PARCIAL_MS: 300,                // aceita o comando pela parcial do Vosk se ficar igual por este tempo (0 = só o final)
+      VOSK_PARCIAL_MS: 250,                // aceita o comando pela parcial do Vosk se ficar igual por este tempo (0 = só o final)
+      PARCIAL_JANELA_MS: 3000,             // a parcial vale se o detector de fala ouviu alguém nos últimos X ms (ele atrasa em celular lento)
       ESPERA_PRONTA_MS: 8000,              // tela de carregamento: espera no máximo isto (após o modelo abrir) pelo Vosk e o VAD
       VOSK_BLOCO: 2048,                    // amostras por envio ao Vosk (128 ms a 16 kHz)
       VAD: {
@@ -69,10 +71,10 @@
     /* ---- Partículas ---- */
     // Efeito de partículas que aparece ao SAIR de uma nave (a imagem se quebra em cacos e se recompõe).
     PARTICULAS: {                          // transição: o próprio vídeo se quebra em cacos e poeira de luz
-      DURACAO_MS: 3200,                    // metade antes da troca (vídeo de saída ainda tocando), metade depois
+      DURACAO_MS: 2000,                    // metade antes da troca (vídeo de saída ainda tocando), metade depois (era 3200)
       NO_INICIO: false,                    // também entre iniciar → mapa (pergunta 2: por padrão, não)
-      CACOS_X: 40, CACOS_Y: 22,            // grade de cacos (40 x 22 x 2 ≈ 1.760 pedaços da imagem)
-      POEIRA: 7000,                        // pontos de poeira de luz que saem junto
+      CACOS_X: 32, CACOS_Y: 18,            // grade de cacos (32 x 18 x 2 ≈ 1.150 pedaços da imagem; menos = mais leve)
+      POEIRA: 4000,                        // pontos de poeira de luz que saem junto (menos = mais leve)
       DISPERSAO: 0.9,                      // até onde os cacos voam (1 ≈ chegam à moldura)
       TAMANHO: 0.5,                        // poeira em relação aos pontos da moldura (1 = mesmo tamanho)
     },
@@ -112,8 +114,8 @@
     TRILHA: {
       ATIVO: true,                         // sem o arquivo, simplesmente não toca
       ARQUIVO: 'audio/trilhaSonora.mp3',         // coloque aqui sua música instrumental (mp3/m4a/ogg), em loop
-      VOLUME: 0.35,                        // 0..1
-      VOLUME_DURANTE_FALA: 0.06,           // abaixa enquanto alguém fala, para não atrapalhar o Vosk
+      VOLUME: 0.25,                        // 0..1 (mais baixa = o microfone ouve melhor os comandos)
+      VOLUME_DURANTE_FALA: 0.03,           // abaixa enquanto alguém fala, para não atrapalhar o Vosk
       ABAIXAR_MS: 120,
       VOLTAR_MS: 900,
     },
@@ -122,9 +124,9 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v23',
+      APP: 'naves-app-v24',
       MODELOS: 'naves-modelos-v1',
-      VIDEOS: 'naves-videos-v1',
+      VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
     },
     // Modo quiosque: o app fica ligado sozinho numa exposição.
     QUIOSQUE: {

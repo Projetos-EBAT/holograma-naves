@@ -116,15 +116,19 @@ test('comando no meio: planeta e mapa são cortados', () => {
   assert.deepEqual(tipos(planoInterrompido('mapa', 'reiniciar', o, 500).passos), ['iniciar-v', '~', 'iniciar']);
 });
 
-test('comando no meio: voos de volta terminam e depois seguem direto', () => {
+test('comando no meio: voos de volta também são cortados (só o 99 espera)', () => {
   const r = planoInterrompido('nave-05-v', 'nave-09', o, 2000);
-  assert.equal(r.cortar, false);
-  assert.deepEqual(tipos(r.passos), ['nave-09']);
+  assert.equal(r.cortar, true);
+  assert.deepEqual(tipos(r.passos), ['|', 'nave-09']);
   assert.deepEqual(tipos(planoInterrompido('nave-05-v', 'mapa', o).passos), ['~', 'mapa']);
-  assert.deepEqual(tipos(planoInterrompido('nave-05-v', 'reiniciar', o).passos), ['iniciar-v', '~', 'iniciar']);
+  assert.equal(planoInterrompido('nave-05-v', 'mapa', o).cortar, true);
+  const r99 = planoInterrompido('nave-05-v', 'reiniciar', o);
+  assert.equal(r99.cortar, false);
+  assert.deepEqual(tipos(r99.passos), ['iniciar-v', '~', 'iniciar']);
   assert.equal(planoInterrompido('nave-05-v', 'iniciar', o), null);
   assert.deepEqual(tipos(planoInterrompido('iniciar-v', 'mapa', o).passos), ['~', 'mapa']);
-  assert.equal(planoInterrompido('iniciar-v', 'mapa', o).cortar, false);
+  assert.equal(planoInterrompido('iniciar-v', 'mapa', o).cortar, true);
+  assert.deepEqual(tipos(planoInterrompido('iniciar-v', 'nave-02', o).passos), ['|', 'nave-02']);
 });
 
 test('comando no meio: todo plano novo usa vídeos que existem', () => {
