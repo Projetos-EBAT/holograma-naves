@@ -22,19 +22,21 @@ test('intenções: 32 naves + nave mapa + nave zero + nave planeta + nave sair',
   assert.equal(I.get('nave planeta'), 'reiniciar');
   assert.equal(I.get('nave noventa e nove'), undefined);   // substituído por "nave planeta"
   assert.equal(I.get('nave zero'), 'iniciar');
-  assert.equal(I.get('nave tres'), 'nave-03');
-  assert.equal(I.get('nave quatorze'), 'nave-14');
-  assert.equal(I.get('nave trinta e dois'), 'nave-32');
+  assert.equal(I.get('nave tres decola'), 'nave-03');
+  assert.equal(I.get('nave quatorze decola'), 'nave-14');
+  assert.equal(I.get('nave trinta e dois decola'), 'nave-32');
   assert.equal(I.get('nave mapa'), 'mapa');
-  assert.equal(criarIntencoes(33).get('nave trinta e tres'), 'nave-33');
+  assert.equal(I.get('nave cinco decola'), 'nave-05');
+  assert.equal(I.get('nave cinco'), undefined);
+  assert.equal(criarIntencoes(33).get('nave trinta e tres decola'), 'nave-33');
 });
 
 test('gramática do Vosk: grafias do modelo, variantes e [unk]', () => {
   const g = gramaticaVosk(I);
-  for (const f of ['nave três', 'nave vinte e três', 'nave catorze', 'nave quatorze', 'nave dezasseis',
-    'nave dezassete', 'nave dezanove', 'nave mapa', 'nave zero', 'nave planeta', '[unk]'])
+  for (const f of ['nave três decola', 'nave vinte e três decola', 'nave catorze decola', 'nave quatorze decola', 'nave dezasseis decola',
+    'nave dezassete decola', 'nave dezanove decola', 'nave mapa', 'nave zero', 'nave planeta', '[unk]'])
     assert.ok(g.includes(f), f);
-  assert.ok(!g.includes('nave tres'), 'Vosk deve receber "três" com acento');
+  assert.ok(!g.includes('nave tres decola'), 'Vosk deve receber "três" com acento');
   for (const f of ['iniciar', 'início', 'voltar', 'nave noventa e nove', 'mapa']) assert.ok(!g.includes(f), f);
   assert.equal(new Set(g).size, g.length);
 });
@@ -52,54 +54,72 @@ test('toda frase da gramática do Vosk normaliza para uma intenção', () => {
   }
 });
 
-test('todo número 1..32 por extenso e em dígitos', () => {
+test('todo número 1..32 por extenso e em dígitos, sempre com "decola"', () => {
   for (let n = 1; n <= 32; n++) {
-    const esperado = `nave ${extenso(n)}`;
-    assert.equal(normalizar(`nave ${extenso(n)}`, I), esperado);
-    assert.equal(normalizar(`Nave ${n}.`, I), esperado);
-    assert.equal(I.get(normalizar(`nave ${pad(n)}`, I)), `nave-${pad(n)}`);
+    const esperado = `nave ${extenso(n)} decola`;
+    assert.equal(normalizar(`nave ${extenso(n)} decola`, I), esperado);
+    assert.equal(normalizar(`Nave ${n} decola.`, I), esperado);
+    assert.equal(I.get(normalizar(`nave ${pad(n)} decola`, I)), `nave-${pad(n)}`);
+    assert.equal(normalizar(`nave ${extenso(n)}`, I), null, `sem decola: nave ${n}`);   // sem "decola" não vale
   }
+});
+
+test('número composto nunca vira o número simples do fim (25 ≠ 5, 22 e 32 ≠ 2)', () => {
+  for (let n = 21; n <= 32; n++) {
+    if (n % 10 === 0) continue;
+    const r = I.get(normalizar(`nave ${extenso(n)} decola`, I));
+    assert.equal(r, `nave-${pad(n)}`, String(n));
+  }
+  // "vinte e" perdido no meio ([unk]) não pode virar a nave do último número
+  assert.equal(normalizar('nave [unk] cinco decola', I), null);
+  assert.equal(normalizar('nave e cinco decola', I), null);
+  assert.equal(normalizar('nave vinte e cinco', I), null);     // ainda sem o "decola": espera
 });
 
 const CASOS = [
   // variações típicas do Vosk
-  ['nave cinco', 'nave cinco'], ['Nave cinco.', 'nave cinco'], ['NAVE CINCO!', 'nave cinco'],
-  ['nave três', 'nave tres'], ['nave tres', 'nave tres'], ['Nave 3', 'nave tres'],
-  ['nave catorze', 'nave quatorze'], ['nave quatorze', 'nave quatorze'], ['Nave 14.', 'nave quatorze'],
-  ['nave dezasseis', 'nave dezesseis'], ['nave dezassete', 'nave dezessete'], ['nave dezanove', 'nave dezenove'],
-  ['nave vinte e cinco', 'nave vinte e cinco'], ['nave vinte cinco', 'nave vinte e cinco'],
-  ['Nave vinte-e-cinco', 'nave vinte e cinco'], ['nave 25', 'nave vinte e cinco'], ['nave25', 'nave vinte e cinco'],
-  ['nave trinta e dois', 'nave trinta e dois'], ['nave trinta dois', 'nave trinta e dois'], ['Nave 32', 'nave trinta e dois'],
-  ['nave vinte', 'nave vinte'], ['nave trinta', 'nave trinta'], ['nave dez', 'nave dez'],
-  ['nave uma', 'nave um'], ['nave duas', 'nave dois'], ['nave 1', 'nave um'], ['nave 01', 'nave um'],
+  ['nave cinco decola', 'nave cinco decola'], ['Nave cinco decola.', 'nave cinco decola'], ['NAVE CINCO DECOLA!', 'nave cinco decola'],
+  ['nave três decola', 'nave tres decola'], ['nave tres decola', 'nave tres decola'], ['Nave 3 decola', 'nave tres decola'],
+  ['nave catorze decola', 'nave quatorze decola'], ['nave quatorze decola', 'nave quatorze decola'], ['Nave 14 decola.', 'nave quatorze decola'],
+  ['nave dezasseis decola', 'nave dezesseis decola'], ['nave dezassete decola', 'nave dezessete decola'], ['nave dezanove decola', 'nave dezenove decola'],
+  ['nave vinte e cinco decola', 'nave vinte e cinco decola'], ['nave vinte cinco decola', 'nave vinte e cinco decola'],
+  ['Nave vinte-e-cinco decola', 'nave vinte e cinco decola'], ['nave 25 decola', 'nave vinte e cinco decola'], ['nave25 decola', 'nave vinte e cinco decola'],
+  ['nave trinta e dois decola', 'nave trinta e dois decola'], ['nave trinta dois decola', 'nave trinta e dois decola'], ['Nave 32 decola', 'nave trinta e dois decola'],
+  ['nave vinte decola', 'nave vinte decola'], ['nave trinta decola', 'nave trinta decola'], ['nave dez decola', 'nave dez decola'],
+  ['nave uma decola', 'nave um decola'], ['nave duas decola', 'nave dois decola'], ['nave 1 decola', 'nave um decola'], ['nave 01 decola', 'nave um decola'],
+  ['nave cinco decolar', 'nave cinco decola'], ['nave cinco decole', 'nave cinco decola'],
+  // sem "decola" a nave não vale
+  ['nave cinco', null], ['nave vinte e cinco', null], ['nave 25', null], ['nave dois', null],
   // "nave" ouvido errado
-  ['nove cinco', 'nave cinco'], ['nove 5', 'nave cinco'], ['neve dois', 'nave dois'], ['navi sete', 'nave sete'],
-  ['nav oito', 'nave oito'], ['naves doze', 'nave doze'], ['nove nove', 'nave nove'], ['nave nove', 'nave nove'],
-  ['nove mapa', 'nave mapa'], ['nove vinte e um', 'nave vinte e um'],
+  ['nove cinco decola', 'nave cinco decola'], ['nove 5 decola', 'nave cinco decola'], ['neve dois decola', 'nave dois decola'],
+  ['navi sete decola', 'nave sete decola'], ['nav oito decola', 'nave oito decola'], ['naves doze decola', 'nave doze decola'],
+  ['nove nove decola', 'nave nove decola'], ['nave nove decola', 'nave nove decola'],
+  ['nove mapa', 'nave mapa'], ['nove vinte e um decola', 'nave vinte e um decola'],
   // mapa
   ['nave mapa', 'nave mapa'], ['Nave mapa.', 'nave mapa'], ['a nave mapa', 'nave mapa'], ['nave mapa por favor', 'nave mapa'],
   ['mapa', null], ['Mapa.', null], ['o mapa', null], ['vai para o mapa', null],
-  // nave zero / nave planeta (iniciar, início, voltar e "nave noventa e nove" não são mais comandos)
-  ['nave zero', 'nave zero'], ['Nave 0', 'nave zero'], ['nave 00', 'nave zero'], ['nove zero', 'nave zero'],
+  // comandos gerais não usam "decola" (se vier, é tolerado)
+  ['nave zero', 'nave zero'], ['Nave 0', 'nave zero'], ['nave 00', 'nave zero'], ['nove zero', 'nave zero'], ['nave zero decola', 'nave zero'],
   ['nave planeta', 'nave planeta'], ['Nave planeta.', 'nave planeta'], ['[unk] nave planeta', 'nave planeta'],
   ['nave noventa e nove', null], ['Nave 99.', null], ['planeta', null],
   ['iniciar', null], ['início', null], ['voltar', null], ['nave noventa', null], ['nave 98', null],
   // preenchimento antes e depois
-  ['a nave cinco', 'nave cinco'], ['quero a nave seis', 'nave seis'], ['vamos pra nave sete', 'nave sete'],
-  ['nave número oito', 'nave oito'], ['nave numero 8', 'nave oito'], ['olá nave dois', 'nave dois'],
-  ['nave dois obrigado', 'nave dois'], ['nave dois por favor', 'nave dois'], ['[unk] nave onze', 'nave onze'],
-  ['nave onze [unk]', 'nave onze'], ['  nave   treze  ', 'nave treze'],
+  ['a nave cinco decola', 'nave cinco decola'], ['quero a nave seis decola', 'nave seis decola'], ['vamos pra nave sete decola', 'nave sete decola'],
+  ['nave número oito decola', 'nave oito decola'], ['nave numero 8 decola', 'nave oito decola'], ['olá nave dois decola', 'nave dois decola'],
+  ['nave dois decola obrigado', 'nave dois decola'], ['nave dois decola por favor', 'nave dois decola'], ['[unk] nave onze decola', 'nave onze decola'],
+  ['nave onze decola [unk]', 'nave onze decola'], ['  nave   treze   decola ', 'nave treze decola'],
+  ['nave onze [unk] decola', null],
   // fuzzy seguro
-  ['nave sinco', 'nave cinco'], ['nave doiz', 'nave dois'], ['nave quatro', 'nave quatro'], ['nave quatru', 'nave quatro'],
-  ['nave dezoitu', 'nave dezoito'], ['nave onse', 'nave onze'], ['nave quinse', 'nave quinze'],
-  ['nave sei', 'nave seis'], ['nave mapas', 'nave mapa'], ['nave zeru', 'nave zero'],
+  ['nave sinco decola', 'nave cinco decola'], ['nave doiz decola', 'nave dois decola'], ['nave quatru decola', 'nave quatro decola'],
+  ['nave dezoitu decola', 'nave dezoito decola'], ['nave onse decola', 'nave onze decola'], ['nave quinse decola', 'nave quinze decola'],
+  ['nave sei decola', 'nave seis decola'], ['nave mapas', 'nave mapa'], ['nave zeru', 'nave zero'],
   // deve ser recusado (null)
   ['', null], ['   ', null], ['[unk]', null], [null, null], [undefined, null],
-  ['nave', null], ['cinco', null], ['zero', null], ['nave 33', null],
-  ['nave trinta e três', null], ['nave quarenta', null], ['nave 97', null],
+  ['nave', null], ['cinco', null], ['zero', null], ['decola', null], ['nave decola', null], ['nave 33 decola', null],
+  ['nave trinta e três decola', null], ['nave quarenta decola', null], ['nave 97 decola', null],
   ['obrigado', null], ['Obrigado.', null], ['Legendas pela comunidade Amara.org', null],
-  ['tchau', null], ['música', null], ['nave vinte e', null], ['nave treis', 'nave tres'],
-  ['nave sete oito', null],   // dois números: ambíguo, recusa
+  ['tchau', null], ['música', null], ['nave vinte e decola', null], ['nave treis decola', 'nave tres decola'],
+  ['nave sete oito decola', null],   // dois números: ambíguo, recusa
 ];
 
 test(`tabela de ${CASOS.length} frases`, () => {
@@ -121,15 +141,13 @@ test('saída é sempre chave de INTENCOES ou null', () => {
 test('"nave sair" é reconhecido e não se confunde com "nave seis"', () => {
   assert.equal(normalizar('nave sair', I), 'nave sair');
   assert.equal(normalizar('[unk] nave sair', I), 'nave sair');
-  assert.equal(normalizar('nave seis', I), 'nave seis');
+  assert.equal(normalizar('nave seis decola', I), 'nave seis decola');
   assert.equal(normalizar('sair', I), null);
 });
 
-test('comandos parecidos ("nave três" × "nave treze") esperam o resultado final da voz', () => {
-  const parecidos = frasesComParecido(gramaticaVosk(I));
-  for (const f of ['nave dez', 'nave três', 'nave quatro', 'nave treze', 'nave dezoito'])
-    assert.ok(parecidos.includes(f), f);
-  // estes continuam rápidos (aceitos já pela parcial); "nave nove" ficou rápido de novo sem o 99
-  for (const f of ['nave zero', 'nave nove', 'nave cinco', 'nave um', 'nave sair', 'nave planeta', 'nave mapa', 'nave vinte e três'])
-    assert.ok(!parecidos.includes(f), f);
+test('com o "decola", nenhum comando é prefixo enganoso de outro (todos podem ser aceitos pela parcial)', () => {
+  const g = gramaticaVosk(I);
+  assert.deepEqual(frasesComParecido(g), []);
+  // a função continua detectando quando a lista tem frases parecidas
+  assert.deepEqual(frasesComParecido(['nave tres', 'nave treze']).sort(), ['nave tres', 'nave treze']);
 });

@@ -4,7 +4,7 @@ Aplicativo web (PWA) que transforma o celular num **holograma controlado por voz
 Conhecimento do Rio de Janeiro. O celular fica deitado sob uma placa transparente inclinada (efeito
 *Pepper's ghost*): o fundo preto some e só a imagem parece flutuar no ar.
 
-Você fala "nave cinco", e o app mostra a nave 5. Você fala "nave mapa", e volta ao mapa. A tela não tem texto,
+Você fala "nave cinco decola", e o app mostra a nave 5. Você fala "nave mapa", e volta ao mapa. A tela não tem texto,
 botão nem menu, e depois de instalado o app **funciona sem internet**.
 
 ---
@@ -37,11 +37,12 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 ### 3. Comandos de voz
 
 **Como falar**
-- Fale **"nave"** e depois o **número por extenso**, num tom normal, perto do celular. Exemplo: *"nave cinco"*.
+- Para ir a uma nave, fale **"nave"**, o **número por extenso** e **"decola"**, num tom normal, perto do celular. Exemplo: *"nave vinte e cinco decola"*.
+- O **"decola"** fecha o comando: o app só vai para a nave depois de ouvir a frase inteira. Assim "nave vinte e cinco" nunca vira "nave cinco" no meio da fala. Sem o "decola", o comando de nave é ignorado.
+- Os comandos gerais (**"nave zero"**, **"nave mapa"**, **"nave planeta"**, **"nave sair"**) não levam "decola".
 - Pode falar **a qualquer momento**, inclusive durante um vídeo, um voo de volta ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. (Só o "nave planeta" dito no meio do voo de volta de uma nave espera esse voo terminar.)
 - Os voos de volta (`nave-NN-v.mp4` e `iniciar-v.mp4`) tocam 60% mais rápido, porque são só o caminho até o próximo lugar (`VIDEO.VELOCIDADE_RETORNO`).
 - Repetir o mesmo comando enquanto o app já está indo para lá não reinicia nada.
-- Os comandos com número que começa igual ao de outro comando (*três* e *treze*, *quatro* e *quatorze*, *dez* e de *treze* a *dezenove*) só valem quando a frase termina, para o app não confundir um com o outro. Eles respondem um instante depois dos demais.
 - **Distância do microfone (sem fone)**: fale a até cerca de **1 metro** do celular, de frente para a caixa, com a música tocando; num lugar silencioso funciona até uns 2 metros. Não cubra a parte de baixo do celular, onde fica o microfone, e evite capinha grossa.
 - Não precisa tocar em nada: o microfone fica sempre ouvindo. Quando alguém fala, a música abaixa sozinha para não atrapalhar.
 - O app só entende as frases da lista abaixo. Qualquer outra conversa perto do celular é ignorada.
@@ -56,56 +57,56 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 | "nave sair" | **Fecha o aplicativo**: desliga microfone, música e vídeos e fecha a janela. Se o navegador não deixar fechar (por exemplo, aberto numa aba comum do Chrome em vez do ícone instalado), a tela fica preta; um toque nela abre o app de novo, do começo |
 | "nave planeta" | **Recomeça a viagem**. No mapa: vai direto (sem partículas) para `iniciar-v.mp4`, com um fade para o planeta (`iniciar.mp4`) e, como no "nave zero", outro fade para o mapa, onde fica esperando. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue para `iniciar-v.mp4`, o planeta e o mapa. (Substituiu o antigo "nave noventa e nove", que se confundia com "nave nove".) |
 
-**Naves** (do mapa, as bordas do mapa esmaecem até surgir o retângulo da nave, sem partículas. As partículas só aparecem ao **sair** de uma nave: se já estiver numa nave e chamar outra, a atual explode em partículas, o retorno dela se forma com essas mesmas partículas e a nova nave entra em seguida)
+**Naves**, sempre com "decola" no fim (do mapa, as bordas do mapa esmaecem até surgir o retângulo da nave, sem partículas. As partículas só aparecem ao **sair** de uma nave: se já estiver numa nave e chamar outra, a atual explode em partículas, o retorno dela se forma com essas mesmas partículas e a nova nave entra em seguida)
 
 | Fale | Vai para | Vídeo |
 |---|---|---|
-| "nave um" | Nave 1: Campo Grande | `nave-01.mp4` |
-| "nave dois" | Nave 2: Engenhão | `nave-02.mp4` |
-| "nave três" | Nave 3: Irajá | `nave-03.mp4` |
-| "nave quatro" | Nave 4: Madureira | `nave-04.mp4` |
-| "nave cinco" | Nave 5: Nova Brasília | `nave-05.mp4` |
-| "nave seis" | Nave 6: Padre Miguel | `nave-06.mp4` |
-| "nave sete" | Nave 7: Pavuna | `nave-07.mp4` |
-| "nave oito" | Nave 8: Penha | `nave-08.mp4` |
-| "nave nove" | Nave 9: Realengo | `nave-09.mp4` |
-| "nave dez" | Nave 10: Santa Cruz | `nave-10.mp4` |
-| "nave onze" | Nave 11: Vila Aliança | `nave-11.mp4` |
-| "nave doze" | Nave 12: Triagem | `nave-12.mp4` |
-| "nave treze" | Nave 13: Jardim Palmares | `nave-13.mp4` |
-| "nave quatorze" (ou "nave catorze") | Nave 14: Paciência | `nave-14.mp4` |
-| "nave quinze" | Nave 15: Sepetiba | `nave-15.mp4` |
-| "nave dezesseis" | Nave 16: Beth Carvalho (Mangueira) | `nave-16.mp4` |
-| "nave dezessete" | Nave 17: Bonsucesso | `nave-17.mp4` |
-| "nave dezoito" | Nave 18: Circo Crescer e Viver | `nave-18.mp4` |
-| "nave dezenove" | Nave 19: Dendê | `nave-19.mp4` |
-| "nave vinte" | Nave 20: Honório Gurgel (Proença Rosa) | `nave-20.mp4` |
-| "nave vinte e um" | Nave 21: Lins de Vasconcelos | `nave-21.mp4` |
-| "nave vinte e dois" | Nave 22: Maré | `nave-22.mp4` |
-| "nave vinte e três" | Nave 23: Pedra de Guaratiba | `nave-23.mp4` |
-| "nave vinte e quatro" | Nave 24: Prazeres | `nave-24.mp4` |
-| "nave vinte e cinco" | Nave 25: Rio das Pedras | `nave-25.mp4` |
-| "nave vinte e seis" | Nave 26: Rocinha (Estrada da Gávea) | `nave-26.mp4` |
-| "nave vinte e sete" | Nave 27: Rocinha (Fala Roça) | `nave-27.mp4` |
-| "nave vinte e oito" | Nave 28: São Cristóvão | `nave-28.mp4` |
-| "nave vinte e nove" | Nave 29: Sepetiba | `nave-29.mp4` |
-| "nave trinta" | Nave 30: Tijuca | `nave-30.mp4` |
-| "nave trinta e um" | Nave 31: UERJ | `nave-31.mp4` |
-| "nave trinta e dois" | Nave 32: Vidigal | `nave-32.mp4` |
+| "nave um decola" | Nave 1: Campo Grande | `nave-01.mp4` |
+| "nave dois decola" | Nave 2: Engenhão | `nave-02.mp4` |
+| "nave três decola" | Nave 3: Irajá | `nave-03.mp4` |
+| "nave quatro decola" | Nave 4: Madureira | `nave-04.mp4` |
+| "nave cinco decola" | Nave 5: Nova Brasília | `nave-05.mp4` |
+| "nave seis decola" | Nave 6: Padre Miguel | `nave-06.mp4` |
+| "nave sete decola" | Nave 7: Pavuna | `nave-07.mp4` |
+| "nave oito decola" | Nave 8: Penha | `nave-08.mp4` |
+| "nave nove decola" | Nave 9: Realengo | `nave-09.mp4` |
+| "nave dez decola" | Nave 10: Santa Cruz | `nave-10.mp4` |
+| "nave onze decola" | Nave 11: Vila Aliança | `nave-11.mp4` |
+| "nave doze decola" | Nave 12: Triagem | `nave-12.mp4` |
+| "nave treze decola" | Nave 13: Jardim Palmares | `nave-13.mp4` |
+| "nave quatorze decola" (ou "nave catorze decola") | Nave 14: Paciência | `nave-14.mp4` |
+| "nave quinze decola" | Nave 15: Sepetiba | `nave-15.mp4` |
+| "nave dezesseis decola" | Nave 16: Beth Carvalho (Mangueira) | `nave-16.mp4` |
+| "nave dezessete decola" | Nave 17: Bonsucesso | `nave-17.mp4` |
+| "nave dezoito decola" | Nave 18: Circo Crescer e Viver | `nave-18.mp4` |
+| "nave dezenove decola" | Nave 19: Dendê | `nave-19.mp4` |
+| "nave vinte decola" | Nave 20: Honório Gurgel (Proença Rosa) | `nave-20.mp4` |
+| "nave vinte e um decola" | Nave 21: Lins de Vasconcelos | `nave-21.mp4` |
+| "nave vinte e dois decola" | Nave 22: Maré | `nave-22.mp4` |
+| "nave vinte e três decola" | Nave 23: Pedra de Guaratiba | `nave-23.mp4` |
+| "nave vinte e quatro decola" | Nave 24: Prazeres | `nave-24.mp4` |
+| "nave vinte e cinco decola" | Nave 25: Rio das Pedras | `nave-25.mp4` |
+| "nave vinte e seis decola" | Nave 26: Rocinha (Estrada da Gávea) | `nave-26.mp4` |
+| "nave vinte e sete decola" | Nave 27: Rocinha (Fala Roça) | `nave-27.mp4` |
+| "nave vinte e oito decola" | Nave 28: São Cristóvão | `nave-28.mp4` |
+| "nave vinte e nove decola" | Nave 29: Sepetiba | `nave-29.mp4` |
+| "nave trinta decola" | Nave 30: Tijuca | `nave-30.mp4` |
+| "nave trinta e um decola" | Nave 31: UERJ | `nave-31.mp4` |
+| "nave trinta e dois decola" | Nave 32: Vidigal | `nave-32.mp4` |
 
 Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *dezanove*.
 
 **Fluxo típico**
 1. *"nave zero"*: o planeta aparece.
 2. *"nave mapa"*: o mapa com todas as naves.
-3. *"nave doze"*: vai para a Nave 12. Depois *"nave trinta"* troca direto para a Nave 30.
+3. *"nave doze decola"*: vai para a Nave 12. Depois *"nave trinta decola"* troca direto para a Nave 30.
 4. *"nave planeta"*: volta ao planeta e recomeça no mapa.
 5. *"nave sair"*: fecha o aplicativo.
 
 **Se um comando não funcionar**
 - Espere a transição acabar e repita, falando um pouco mais devagar.
 - Confira se o microfone está liberado. Se não estiver, toque no cadeado ao lado do endereço, depois em Permissões → Microfone → Permitir.
-- Para testar sem falar, no PC: F12 → Console → `goto('nave cinco')`.
+- Para testar sem falar, no PC: F12 → Console → `goto('nave cinco decola')`.
 
 ---
 
@@ -208,8 +209,8 @@ microfone
        ├─ src/voz/vad.worker.js   detecta SE alguém está falando  → abaixa a trilha (src/audio/trilha.js)
        └─ Vosk (lib/vosk.js)      reconhece as palavras, só entre as frases da lista de comandos
             └─ src/voz/voz.js     descarta resultados com confiança baixa
-                 └─ src/voz/normalizador.js   "vai pra nave 5" → "nave cinco"
-                      └─ src/main.js (onTexto) → src/comum/intencoes.js: "nave cinco" → 'nave-05'
+                 └─ src/voz/normalizador.js   "vai pra nave 5 decola" → "nave cinco decola"
+                      └─ src/main.js (onTexto) → src/comum/intencoes.js: "nave cinco decola" → 'nave-05'
                            └─ src/estado/navegador.js  pede o plano a src/estado/maquina.js
                                 └─ executa: src/video/player.js (vídeos), src/visual/particulas.js (efeito)
 ```
@@ -238,7 +239,7 @@ microfone
 1. **Vídeos**: grave no Google Earth (Google Earth Studio, ou Google Earth Pro com gravação de tela) o voo de entrada (do mapa até o ponto) e o de saída (do ponto até o
    mapa), começando e terminando no mesmo enquadramento do `mapa.mp4`. Exporte em MP4 (H.264) e converta para 1280x720, sem áudio, com o comando do item "Vídeos leves" abaixo.
 2. **Nomes**: salve como `videos/nave-33.mp4` e `videos/nave-33-v.mp4` (o `renomear-videos.sh` ajuda).
-3. **Código**: em `config.js`, mude `TOTAL_NAVES` para 33. O comando "nave trinta e três" passa a existir sozinho
+3. **Código**: em `config.js`, mude `TOTAL_NAVES` para 33. O comando "nave trinta e três decola" passa a existir sozinho
    (`intencoes.js` monta os números por extenso de 1 até `TOTAL_NAVES`).
 4. **Nome próprio** (opcional): para falar "nave praça" em vez de um número, acrescente em `criarIntencoes()`
    `m.set('nave praca', 'nave-33');` e, em `GRAFIAS_VOSK`, `praca: ['praça'],` (o modelo de voz conhece a palavra
@@ -311,7 +312,7 @@ Observações:
 ```
 python servidor.py
 ```
-Abra `http://localhost:8080` no Chrome. No console: `goto('nave cinco')`, `goto('nave mapa')`, `saude()`,
+Abra `http://localhost:8080` no Chrome. No console: `goto('nave cinco decola')`, `goto('nave mapa')`, `saude()`,
 `rotaCompleta()`, `relatorioCache()`. Testes automáticos: `node --test`.
 Mais detalhes (celular pela rede local, cabo USB, offline) em [`COMO_TESTAR.md`](COMO_TESTAR.md).
 

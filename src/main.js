@@ -11,13 +11,14 @@
  *   1. montarPalco(): aplica espelho, giro, tamanho e filtro do holograma (config.js → HOLOGRAMA).
  *   2. Cria as intenções (lista de comandos), o player de vídeo, as partículas e o navegador.
  *   3. boot(): registra o service worker (modo offline) e mostra o 1º quadro de iniciar.mp4.
- *   4. Depois do toque/liberação de áudio: mostra a tela de carregamento (planeta), liga a trilha
- *      sonora e o reconhecimento de voz, e só tira a tela quando a voz está pronta.
+ *   4. Depois do toque/liberação de áudio: mostra a tela de carregamento (planeta), liga o
+ *      reconhecimento de voz e só tira a tela quando a voz está pronta. A trilha sonora começa
+ *      no primeiro comando ("nave zero"), para o microfone ouvir esse comando sem música por cima.
  *   5. "nave sair": desliga voz, música e vídeos e fecha o app (encerrar()).
  *
  * NA OFICINA
  *   - Para entender um comando de ponta a ponta, siga a função onTexto() deste arquivo.
- *   - No computador, abra o console (F12) e digite goto('nave cinco') para testar sem falar.
+ *   - No computador, abra o console (F12) e digite goto('nave cinco decola') para testar sem falar.
  * ========================================================================== */
 // Cada import traz uma peça de outro arquivo. O nome do arquivo diz o que a peça faz.
 import { criarIntencoes, gramaticaVosk } from './comum/intencoes.js';
@@ -54,7 +55,7 @@ montarPalco();
 // Partículas decorativas que giram na margem escura em volta do vídeo (src/visual/margem.js).
 const margem = criarMargem({ canvas: $('margem'), areaVideo: $('area'), config: C });
 
-// INTENCOES = lista de comandos aceitos, ex.: "nave cinco" → 'nave-05'. normalizar() limpa o que o Vosk ouviu.
+// INTENCOES = lista de comandos aceitos, ex.: "nave cinco decola" → 'nave-05'. normalizar() limpa o que o Vosk ouviu.
 const INTENCOES = criarIntencoes(C.TOTAL_NAVES);
 const normalizar = t => normalizarCom(t, INTENCOES);
 
@@ -119,11 +120,20 @@ function onTexto(texto, meta = { fonte: 'voz' }) {
   const destino = frase && INTENCOES.get(frase);
   if (!destino) return Promise.resolve('ignorado');
   if (destino === 'sair') { console.log(`[app] ${meta.fonte}: "${texto}" → sair`); return encerrar().then(() => 'sair'); }
+  ligarTrilha();                       // primeiro comando: a música começa junto com a viagem
   const antes = nav.estado().atual;
   return nav.ir(destino).then(r => {
     console.log(`[app] ${meta.fonte}: "${texto}" → ${destino} | ${antes} → ${nav.estado().atual} (${r})`);
     return r;
   });
+}
+
+// Liga a trilha sonora uma única vez (window.trilha é criada depois do toque/liberação do som).
+let trilhaLigada = false;
+function ligarTrilha() {
+  if (trilhaLigada || !window.trilha) return;
+  trilhaLigada = true;
+  window.trilha.iniciar();
 }
 
 /* ---------- "nave sair": fecha o aplicativo ---------- */
@@ -189,6 +199,8 @@ quiosque.aguardarToque().then(async ac => {
   try { await voz.iniciar({ ...opcoesVoz, aoProgresso: f => quiosque.mostrarCarregamento(f) }); }
   catch (e) { console.error('[voz] falhou ao iniciar (microfone negado ou indisponível?)', e); }
   quiosque.liberarTela();
-  trilha.iniciar();
+  // a música só começa no primeiro comando ("nave zero"): na tela inicial o microfone ouve a pessoa sem
+  // a trilha por cima, e o primeiro comando é entendido de primeira (config.js → TRILHA.APOS_PRIMEIRO_COMANDO)
+  if (!C.TRILHA.APOS_PRIMEIRO_COMANDO) ligarTrilha();
   quiosque.iniciarWatchdog({ voz, nav });
 });

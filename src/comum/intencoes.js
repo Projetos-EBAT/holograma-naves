@@ -4,9 +4,15 @@
  * PARA QUE SERVE
  *   Define QUAIS frases o app entende e para onde cada uma leva:
  *     "nave zero" → 'iniciar'      "nave planeta" → 'reiniciar'
- *     "nave mapa" → 'mapa'   "nave um" … "nave trinta e dois" → 'nave-01' … 'nave-32'
+ *     "nave mapa" → 'mapa'   "nave um decola" … "nave trinta e dois decola" → 'nave-01' … 'nave-32'
  *     "nave sair" → 'sair' (fecha o app; tratado no main.js, não é um lugar do holograma)
- *   As frases ficam em minúsculas e SEM acento ("nave tres"), uma grafia por comando.
+ *   As frases ficam em minúsculas e SEM acento ("nave tres decola"), uma grafia por comando.
+ *
+ * NAVES TERMINAM EM "DECOLA"
+ *   A palavra "decola" fecha o comando de nave. Sem ela, o app não tinha como saber se "nave vinte"
+ *   ainda ia virar "nave vinte e cinco", ou se "nave cinco" era só o fim de "vinte e cinco".
+ *   Com ela, o comando só vale depois de ouvido inteiro. Os comandos gerais (nave zero, nave mapa,
+ *   nave planeta, nave sair) não usam "decola".
  *
  * gramaticaVosk()
  *   Gera a lista de frases do jeito que o Vosk escreve (com acento e variantes de Portugal/Brasil,
@@ -14,7 +20,7 @@
  *   só consegue "ouvir" comandos, o que reduz muito os erros.
  *
  * NA OFICINA
- *   - Para criar um comando novo (ex.: "nave praça"), acrescente m.set('nave praca', 'destino')
+ *   - Para criar um comando novo (ex.: "nave praça decola"), acrescente m.set('nave praca decola', 'destino')
  *     em criarIntencoes() e trate o destino em src/estado/maquina.js.
  *   - Toda palavra nova precisa existir no vocabulário do modelo Vosk; se não existir, ele ignora.
  * ========================================================================== */
@@ -32,6 +38,9 @@ export function extenso(n) {
   return u ? `${d} e ${UNIDADES[u]}` : d;
 }
 
+// Palavra que fecha os comandos de nave ("nave vinte e cinco decola").
+export const DECOLA = 'decola';
+
 // pad(5) → '05': os nomes dos vídeos usam sempre dois dígitos (nave-05.mp4).
 const pad = n => String(n).padStart(2, '0');
 
@@ -43,7 +52,8 @@ export function criarIntencoes(totalNaves = 32) {
   m.set('nave zero', 'iniciar');         // inicia o holograma (iniciar.mp4)
   m.set('nave planeta', 'reiniciar');    // recomeça: iniciar-v.mp4 → iniciar.mp4 → mapa.mp4 (substituiu o "nave noventa e nove", que se confundia com "nave nove")
   m.set('nave sair', 'sair');           // fecha o aplicativo (main.js → encerrar)
-  for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)}`, `nave-${pad(n)}`);
+  // naves: "nave" + número por extenso + "decola" (a palavra que fecha o comando)
+  for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)} ${DECOLA}`, `nave-${pad(n)}`);
   return m;
 }
 

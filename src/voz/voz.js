@@ -94,7 +94,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   // O Vosk só entrega o resultado "final" quando percebe silêncio depois da fala. Com a trilha
   // sonora tocando ou barulho no ambiente, esse silêncio demora (às vezes 1 a 2 s), e parecia que o
   // app não tinha ouvido. Enquanto a pessoa fala, ele também manda "parciais" (o que entendeu até agora).
-  // Se a parcial já é um comando completo, que não pode virar outro maior (ex.: "nave cinco"; mas
+  // Se a parcial já é um comando completo, que não pode virar outro maior (ex.: "nave cinco decola"; mas
   // "nave vinte" pode virar "nave vinte e um", então esse espera o final), e ficou igual por
   // VOSK_PARCIAL_MS, o comando é entregue na hora. O final que chegar depois com o mesmo comando é ignorado.
   // Por segurança só vale quando o detector de fala (VAD) confirma que alguém falou há pouco (PARCIAL_JANELA_MS).
@@ -118,9 +118,13 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     if (txt !== parcial) { parcial = txt; parcialDesde = agora; return; }
     if (!(V.VOSK_PARCIAL_MS > 0) || agora - parcialDesde < V.VOSK_PARCIAL_MS) return;
     // só vale se o detector de fala (VAD) ouviu alguém agora ou há pouco (no celular ele chega atrasado);
-    // sem VAD funcionando (falhou ou ainda carregando), a parcial vale sozinha
+    // sem VAD funcionando (falhou ou ainda carregando), a parcial vale sozinha.
+    // EXCEÇÕES, que valem mesmo sem o VAD: comandos de nave (terminam em "decola": frase longa e
+    // específica demais para sair de música ou barulho) e "nave zero" (só faz algo na tela inicial,
+    // e é o primeiro comando: não pode depender do VAD, que pode chegar atrasado logo no começo)
     const janela = V.PARCIAL_JANELA_MS || 3000;
-    if (est.vad === 'ok' && !(falando || agora - fimFalaEm < janela)) return;      // ninguém falando: ignora
+    const dispensaVad = txt.endsWith(' decola') || txt === 'nave zero';
+    if (est.vad === 'ok' && !dispensaVad && !(falando || agora - fimFalaEm < janela)) return;      // ninguém falando: ignora
     if (txt.includes('[unk]') || !frasesGramatica.includes(txt) || podeCrescer(txt) || soPeloFinal.has(txt)) return;
     const frase = normalizar(txt);
     if (!frase || (frase === entreguePorParcial && agora - entregueEm < 3000)) return;

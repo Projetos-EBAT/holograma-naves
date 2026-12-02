@@ -52,7 +52,8 @@
       TAXA_AMOSTRAGEM: 16000,
       VOSK_CONF_MIN: 0.45,                 // confiança mínima por palavra (sem contar o "e"); 0.6 descartava comandos certos
       VOSK_JUNTAR_MS: 1500,                // junta um comando que o Vosk entregou em dois pedaços
-      VOSK_PARCIAL_MS: 250,                // aceita o comando pela parcial do Vosk se ficar igual por este tempo (0 = só o final)
+      VOSK_PARCIAL_MS: 350,                // aceita o comando pela parcial do Vosk se ficar igual por este tempo (0 = só o final)
+                                           // (era 250; com o "decola", 350 evita aceitar um "decola" que o Vosk adivinhou antes da hora)
       PARCIAL_JANELA_MS: 3000,             // a parcial vale se o detector de fala ouviu alguém nos últimos X ms (ele atrasa em celular lento)
       FECHAR_NO_SILENCIO: true,            // quando o detector de fala percebe o fim da fala, obriga o Vosk a entregar o resultado na hora
       ESPERA_PRONTA_MS: 8000,              // tela de carregamento: espera no máximo isto (após o modelo abrir) pelo Vosk e o VAD
@@ -121,13 +122,14 @@
       VOLUME_DURANTE_FALA: 0.03,           // abaixa enquanto alguém fala, para não atrapalhar o Vosk
       ABAIXAR_MS: 120,
       VOLTAR_MS: 900,
+      APOS_PRIMEIRO_COMANDO: true,         // a música começa no "nave zero", não na tela inicial: o 1º comando é ouvido sem música por cima
     },
 
     /* ---- PWA / quiosque ---- */
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v26',
+      APP: 'naves-app-v27',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
     },

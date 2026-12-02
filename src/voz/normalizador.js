@@ -12,6 +12,8 @@
  *   → tira palavras de enchimento ("pra", "a", "vai") → "nove"/"neve" antes de número vira "nave"
  *   → coloca o "e" que faltou ("vinte cinco" → "vinte e cinco") → corta o que vem antes/depois
  *   → compara com a lista → se não bater, tenta "parecido" (uma letra de diferença) → ou null.
+ *   Naves só valem com "decola" no fim ("nave cinco decola"; "decolar" também vale). Um [unk] (trecho
+ *   que o Vosk não entendeu) no MEIO do comando faz recusar: podia ser um "vinte e" perdido.
  *
  * É "PURO": não usa tela, microfone nem tempo; a mesma entrada dá sempre a mesma saída.
  * Por isso dá para testar no computador: tests/normalizador.test.mjs (rode `node --test`).
@@ -22,6 +24,7 @@ import { extenso, UNIDADES, DEZENAS } from '../comum/intencoes.js';
 const VARIANTES = {
   catorze: 'quatorze', dezasseis: 'dezesseis', dezassete: 'dezessete', dezanove: 'dezenove',
   hum: 'um', uma: 'um', duas: 'dois', tresh: 'tres',
+  decolar: 'decola', decole: 'decola', decolou: 'decola', decolando: 'decola',   // "decola" fecha os comandos de nave
 };
 // Palavras que são jogadas fora: não mudam o sentido do comando.
 const PREENCHIMENTO = new Set(['a', 'o', 'as', 'os', 'na', 'no', 'da', 'do', 'de', 'para', 'pra', 'pro',
@@ -30,13 +33,14 @@ const PREENCHIMENTO = new Set(['a', 'o', 'as', 'os', 'na', 'no', 'da', 'do', 'de
 const PARECE_NAVE = new Set(['nave', 'nove', 'neve', 'navi', 'nav', 'naves', 'nava', 'nau', 'mave', 'nabe', 'naive', 'nevi']);
 const PALAVRAS_NUMERO = new Set(['zero', ...UNIDADES.filter(Boolean), ...DEZENAS.filter(Boolean)]);
 const ANCORAS = new Set(['nave', 'mapa']);
+const UNK = 'xunkx';                       // marca do [unk] do Vosk dentro do texto limpo
 
 // Deixa o texto em minúsculas, sem acento e sem pontuação, e separa em palavras (tokens).
 function limpar(texto) {
   return String(texto ?? '')
     .toLowerCase()
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/\[unk\]/g, ' ')
+    .replace(/\[unk\]/g, ' xunkx ')                        // [unk] = trecho não entendido (marcado)
     .replace(/(\d)([a-z])|([a-z])(\d)/g, '$1$3 $2$4')      // "nave14" → "nave 14"
     .replace(/[^a-z0-9 ]+/g, ' ')
     .trim().split(/\s+/).filter(Boolean);
@@ -117,8 +121,12 @@ export function normalizar(texto, intencoes) {
 
   // corta lixo antes da primeira âncora
   const ini = t.findIndex(p => ANCORAS.has(p));
-  if (ini < 0) return fuzzy(t, intencoes.keys());
+  if (ini < 0) return fuzzy(t.filter(p => p !== UNK), intencoes.keys());
   t = t.slice(ini);
+  // trecho não entendido NO MEIO do comando ("nave [unk] cinco decola"): pode ser um "vinte e" perdido,
+  // e aceitar daria a nave errada. Só vale [unk] antes de "nave" ou depois do comando.
+  while (t.length && t[t.length - 1] === UNK) t.pop();
+  if (t.includes(UNK)) return null;
 
   const frase = t.join(' ');
   if (intencoes.has(frase)) return frase;
