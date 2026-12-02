@@ -25,26 +25,26 @@ const o = { totalNaves: N };
 
 test('estado inicial é repouso', () => assert.equal(ESTADO_INICIAL, 'repouso'));
 
-test('repouso: "nave zero" e "mapa" tocam iniciar → fade → mapa e param no mapa; 99 toca iniciar', () => {
-  for (const d of ['iniciar', 'mapa']) {
+test('repouso: "nave zero", "mapa" e "nave planeta" tocam iniciar → fade → mapa e param no mapa', () => {
+  for (const d of ['iniciar', 'mapa', 'reiniciar']) {
     assert.deepEqual(tipos(plano('repouso', d, o)), ['iniciar', '~', 'mapa']);
     assert.equal(estadoFinal('repouso', d, o), 'mapa');
   }
-  assert.deepEqual(tipos(plano('repouso', 'reiniciar', o)), ['iniciar']);
   for (const n of NAVES) { assert.deepEqual(tipos(plano('repouso', n, o)), ['iniciar', '|', n]); assert.equal(estadoFinal('repouso', n, o), n); }
 });
 
-test('planeta (iniciar): zero e mapa fazem fade ao mapa; naves com bordas; 99 iniciar-v → fade → iniciar', () => {
+test('planeta (iniciar): zero e mapa fazem fade ao mapa; naves com bordas; "nave planeta" volta ao planeta e segue ao mapa', () => {
   assert.deepEqual(tipos(plano('iniciar', 'iniciar', o)), ['~', 'mapa']);
   assert.deepEqual(tipos(plano('iniciar', 'mapa', o)), ['~', 'mapa']);
   for (const n of NAVES) assert.deepEqual(tipos(plano('iniciar', n, o)), ['|', n], n);
-  assert.deepEqual(tipos(plano('iniciar', 'reiniciar', o)), ['iniciar-v', '~', 'iniciar']);
-  assert.equal(estadoFinal('iniciar', 'reiniciar', o), 'iniciar');
+  assert.deepEqual(tipos(plano('iniciar', 'reiniciar', o)), ['iniciar-v', '~', 'iniciar', '~', 'mapa']);
+  assert.equal(estadoFinal('iniciar', 'reiniciar', o), 'mapa');
 });
 
-test('mapa: nave X com bordas esmaecendo (sem partículas); 99 iniciar-v → fade → iniciar; zero ignorado', () => {
+test('mapa: nave X com bordas esmaecendo (sem partículas); "nave planeta" iniciar-v → fade → iniciar → fade → mapa; zero ignorado', () => {
   assert.deepEqual(tipos(plano('mapa', 'nave-05', o)), ['|', 'nave-05']);
-  assert.deepEqual(tipos(plano('mapa', 'reiniciar', o)), ['iniciar-v', '~', 'iniciar']);
+  assert.deepEqual(tipos(plano('mapa', 'reiniciar', o)), ['iniciar-v', '~', 'iniciar', '~', 'mapa']);
+  assert.equal(estadoFinal('mapa', 'reiniciar', o), 'mapa');
   assert.deepEqual(plano('mapa', 'iniciar', o), []);
   assert.deepEqual(plano('mapa', 'mapa', o), []);
 });
@@ -53,7 +53,8 @@ test('nave: saída com partículas; nave → nave entra direto depois do retorno
   assert.deepEqual(tipos(plano('nave-02', 'mapa', o)), ['*', 'nave-02-v', '~', 'mapa']);
   assert.deepEqual(tipos(plano('nave-02', 'nave-05', o)), ['*', 'nave-02-v', 'nave-05']);
   assert.equal(estadoFinal('nave-02', 'nave-05', o), 'nave-05');
-  assert.deepEqual(tipos(plano('nave-02', 'reiniciar', o)), ['*', 'nave-02-v', 'iniciar-v', '~', 'iniciar']);
+  assert.deepEqual(tipos(plano('nave-02', 'reiniciar', o)), ['*', 'nave-02-v', 'iniciar-v', '~', 'iniciar', '~', 'mapa']);
+  assert.equal(estadoFinal('nave-02', 'reiniciar', o), 'mapa');
   assert.deepEqual(plano('nave-02', 'nave-02', o), []);
   assert.deepEqual(plano('nave-02', 'iniciar', o), []);
 });
@@ -64,7 +65,7 @@ test('partículas só existem ao sair de uma nave', () => {
 });
 
 test('sem partículas quando desligadas', () => {
-  assert.deepEqual(tipos(plano('nave-02', 'reiniciar', { ...o, particulas: false })), ['nave-02-v', 'iniciar-v', '~', 'iniciar']);
+  assert.deepEqual(tipos(plano('nave-02', 'reiniciar', { ...o, particulas: false })), ['nave-02-v', 'iniciar-v', '~', 'iniciar', '~', 'mapa']);
 });
 
 test('destinos inválidos são ignorados', () => {
@@ -113,10 +114,10 @@ test('comando no meio: planeta e mapa são cortados', () => {
   assert.deepEqual(tipos(planoInterrompido('iniciar', 'nave-03', o, 2000).passos), ['|', 'nave-03']);
   assert.equal(planoInterrompido('iniciar', 'nave-03', o, 2000).cortar, true);
   assert.deepEqual(tipos(planoInterrompido('mapa', 'nave-03', o, 500).passos), ['|', 'nave-03']);
-  assert.deepEqual(tipos(planoInterrompido('mapa', 'reiniciar', o, 500).passos), ['iniciar-v', '~', 'iniciar']);
+  assert.deepEqual(tipos(planoInterrompido('mapa', 'reiniciar', o, 500).passos), ['iniciar-v', '~', 'iniciar', '~', 'mapa']);
 });
 
-test('comando no meio: voos de volta também são cortados (só o 99 espera)', () => {
+test('comando no meio: voos de volta também são cortados (só o "nave planeta" espera)', () => {
   const r = planoInterrompido('nave-05-v', 'nave-09', o, 2000);
   assert.equal(r.cortar, true);
   assert.deepEqual(tipos(r.passos), ['|', 'nave-09']);
@@ -124,7 +125,7 @@ test('comando no meio: voos de volta também são cortados (só o 99 espera)', (
   assert.equal(planoInterrompido('nave-05-v', 'mapa', o).cortar, true);
   const r99 = planoInterrompido('nave-05-v', 'reiniciar', o);
   assert.equal(r99.cortar, false);
-  assert.deepEqual(tipos(r99.passos), ['iniciar-v', '~', 'iniciar']);
+  assert.deepEqual(tipos(r99.passos), ['iniciar-v', '~', 'iniciar', '~', 'mapa']);
   assert.equal(planoInterrompido('nave-05-v', 'iniciar', o), null);
   assert.deepEqual(tipos(planoInterrompido('iniciar-v', 'mapa', o).passos), ['~', 'mapa']);
   assert.equal(planoInterrompido('iniciar-v', 'mapa', o).cortar, true);

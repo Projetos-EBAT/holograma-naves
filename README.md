@@ -4,7 +4,7 @@ Aplicativo web (PWA) que transforma o celular num **holograma controlado por voz
 Conhecimento do Rio de Janeiro. O celular fica deitado sob uma placa transparente inclinada (efeito
 *Pepper's ghost*): o fundo preto some e só a imagem parece flutuar no ar.
 
-Você fala "nave cinco", e o app mostra a nave 5. Você fala "mapa", e volta ao mapa. A tela não tem texto,
+Você fala "nave cinco", e o app mostra a nave 5. Você fala "nave mapa", e volta ao mapa. A tela não tem texto,
 botão nem menu, e depois de instalado o app **funciona sem internet**.
 
 ---
@@ -38,9 +38,11 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 
 **Como falar**
 - Fale **"nave"** e depois o **número por extenso**, num tom normal, perto do celular. Exemplo: *"nave cinco"*.
-- Pode falar **a qualquer momento**, inclusive durante um vídeo, um voo de volta ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. (Só o "nave noventa e nove" dito no meio do voo de volta de uma nave espera esse voo terminar.)
+- Pode falar **a qualquer momento**, inclusive durante um vídeo, um voo de volta ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. (Só o "nave planeta" dito no meio do voo de volta de uma nave espera esse voo terminar.)
 - Os voos de volta (`nave-NN-v.mp4` e `iniciar-v.mp4`) tocam 60% mais rápido, porque são só o caminho até o próximo lugar (`VIDEO.VELOCIDADE_RETORNO`).
 - Repetir o mesmo comando enquanto o app já está indo para lá não reinicia nada.
+- Os comandos com número que começa igual ao de outro comando (*três* e *treze*, *quatro* e *quatorze*, *dez* e de *treze* a *dezenove*) só valem quando a frase termina, para o app não confundir um com o outro. Eles respondem um instante depois dos demais.
+- **Distância do microfone (sem fone)**: fale a até cerca de **1 metro** do celular, de frente para a caixa, com a música tocando; num lugar silencioso funciona até uns 2 metros. Não cubra a parte de baixo do celular, onde fica o microfone, e evite capinha grossa.
 - Não precisa tocar em nada: o microfone fica sempre ouvindo. Quando alguém fala, a música abaixa sozinha para não atrapalhar.
 - O app só entende as frases da lista abaixo. Qualquer outra conversa perto do celular é ignorada.
 - Todos os comandos funcionam de qualquer tela: no planeta, no mapa ou dentro de outra nave.
@@ -50,9 +52,9 @@ Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 | Fale | O que acontece |
 |---|---|
 | "nave zero" | **Inicia**: toca a abertura com o planeta (`iniciar.mp4`) e, com um fade, entra no mapa (`mapa.mp4`), onde fica parado esperando o próximo comando |
-| "mapa" ou "nave mapa" | Mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
+| "nave mapa" | Mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
 | "nave sair" | **Fecha o aplicativo**: desliga microfone, música e vídeos e fecha a janela. Se o navegador não deixar fechar (por exemplo, aberto numa aba comum do Chrome em vez do ícone instalado), a tela fica preta; um toque nela abre o app de novo, do começo |
-| "nave noventa e nove" | **Encerra a viagem** e volta ao começo. No mapa: vai direto (sem partículas) para `iniciar-v.mp4` e, com um fade, para `iniciar.mp4`, que recomeça sozinho. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue direto para `iniciar-v.mp4` e o fade para `iniciar.mp4` |
+| "nave planeta" | **Recomeça a viagem**. No mapa: vai direto (sem partículas) para `iniciar-v.mp4`, com um fade para o planeta (`iniciar.mp4`) e, como no "nave zero", outro fade para o mapa, onde fica esperando. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue para `iniciar-v.mp4`, o planeta e o mapa. (Substituiu o antigo "nave noventa e nove", que se confundia com "nave nove".) |
 
 **Naves** (do mapa, as bordas do mapa esmaecem até surgir o retângulo da nave, sem partículas. As partículas só aparecem ao **sair** de uma nave: se já estiver numa nave e chamar outra, a atual explode em partículas, o retorno dela se forma com essas mesmas partículas e a nova nave entra em seguida)
 
@@ -95,9 +97,9 @@ Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *de
 
 **Fluxo típico**
 1. *"nave zero"*: o planeta aparece.
-2. *"mapa"*: o mapa com todas as naves.
+2. *"nave mapa"*: o mapa com todas as naves.
 3. *"nave doze"*: vai para a Nave 12. Depois *"nave trinta"* troca direto para a Nave 30.
-4. *"nave noventa e nove"*: encerra e volta ao planeta.
+4. *"nave planeta"*: volta ao planeta e recomeça no mapa.
 5. *"nave sair"*: fecha o aplicativo.
 
 **Se um comando não funcionar**
@@ -237,7 +239,7 @@ microfone
    mapa), começando e terminando no mesmo enquadramento do `mapa.mp4`. Exporte em MP4 (H.264) e converta para 1280x720, sem áudio, com o comando do item "Vídeos leves" abaixo.
 2. **Nomes**: salve como `videos/nave-33.mp4` e `videos/nave-33-v.mp4` (o `renomear-videos.sh` ajuda).
 3. **Código**: em `config.js`, mude `TOTAL_NAVES` para 33. O comando "nave trinta e três" passa a existir sozinho
-   (`intencoes.js` monta os números por extenso até 98; 99 é reservado para voltar ao início).
+   (`intencoes.js` monta os números por extenso de 1 até `TOTAL_NAVES`).
 4. **Nome próprio** (opcional): para falar "nave praça" em vez de um número, acrescente em `criarIntencoes()`
    `m.set('nave praca', 'nave-33');` e, em `GRAFIAS_VOSK`, `praca: ['praça'],` (o modelo de voz conhece a palavra
    com cedilha). Toda palavra nova precisa existir no vocabulário do modelo.
@@ -309,7 +311,7 @@ Observações:
 ```
 python servidor.py
 ```
-Abra `http://localhost:8080` no Chrome. No console: `goto('nave cinco')`, `goto('mapa')`, `saude()`,
+Abra `http://localhost:8080` no Chrome. No console: `goto('nave cinco')`, `goto('nave mapa')`, `saude()`,
 `rotaCompleta()`, `relatorioCache()`. Testes automáticos: `node --test`.
 Mais detalhes (celular pela rede local, cabo USB, offline) em [`COMO_TESTAR.md`](COMO_TESTAR.md).
 

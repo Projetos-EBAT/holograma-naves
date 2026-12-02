@@ -38,6 +38,8 @@
       BORDAS_MS: 1000,                     // mapa → nave: tempo do esmaecimento das bordas do mapa até a nave aparecer inteira (era 1800)
       FADE_MS: 700,                        // fade out + fade in (ex.: entre iniciar-v e iniciar, ou ao entrar no mapa) (era 1500)
       VELOCIDADE_RETORNO: 1.6,             // voos de volta (nave-XX-v e iniciar-v) tocam mais rápido: 1 = normal, 1.6 = 60% mais rápido
+      PULAR_INICIO: { iniciar: 2 },        // segundos pulados no começo do vídeo: os 2 primeiros de iniciar.mp4 são o planeta
+                                           // parado, e depois do "nave zero" parecia que nada acontecia (a tela de espera já mostra este ponto)
       TIMEOUT_CARREGAR_MS: 8000,           // espera máxima por canplaythrough (corrige travamento de busy)
       MARGEM_DURACAO_MS: 4000,             // timeout de 'ended' = duração do clipe + esta margem
       BUSY_MAX_MS: 60000,                  // watchdog: busy acima disso força estado seguro
@@ -52,6 +54,7 @@
       VOSK_JUNTAR_MS: 1500,                // junta um comando que o Vosk entregou em dois pedaços
       VOSK_PARCIAL_MS: 250,                // aceita o comando pela parcial do Vosk se ficar igual por este tempo (0 = só o final)
       PARCIAL_JANELA_MS: 3000,             // a parcial vale se o detector de fala ouviu alguém nos últimos X ms (ele atrasa em celular lento)
+      FECHAR_NO_SILENCIO: true,            // quando o detector de fala percebe o fim da fala, obriga o Vosk a entregar o resultado na hora
       ESPERA_PRONTA_MS: 8000,              // tela de carregamento: espera no máximo isto (após o modelo abrir) pelo Vosk e o VAD
       VOSK_BLOCO: 2048,                    // amostras por envio ao Vosk (128 ms a 16 kHz)
       VAD: {
@@ -124,7 +127,7 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v24',
+      APP: 'naves-app-v26',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
     },
@@ -168,7 +171,7 @@
   };
 
   // "Congela" o objeto: nenhum outro arquivo consegue alterar a configuração por engano enquanto o app roda.
-  Object.freeze(CONFIG.VIDEO); Object.freeze(CONFIG.VOZ.VAD); Object.freeze(CONFIG.VOZ.ORT); Object.freeze(CONFIG.VOZ); Object.freeze(CONFIG.PARTICULAS);
+  Object.freeze(CONFIG.VIDEO.PULAR_INICIO); Object.freeze(CONFIG.VIDEO); Object.freeze(CONFIG.VOZ.VAD); Object.freeze(CONFIG.VOZ.ORT); Object.freeze(CONFIG.VOZ); Object.freeze(CONFIG.PARTICULAS);
   Object.freeze(CONFIG.HOLOGRAMA.MARGEM); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.SEM_VINHETA); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.NAVES); Object.freeze(CONFIG.HOLOGRAMA.VINHETA); Object.freeze(CONFIG.HOLOGRAMA); Object.freeze(CONFIG.TRILHA);
   Object.freeze(CONFIG.CACHE_VERSOES); Object.freeze(CONFIG.QUIOSQUE);
   Object.freeze(CONFIG);

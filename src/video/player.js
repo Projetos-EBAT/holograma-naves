@@ -17,6 +17,8 @@
  *   quadroAtual()                 o <video> que está na frente
  *   parar()                       "nave sair": pausa as duas camadas e não toca mais nada
  *   velocidade(clip)              (opção de criarPlayer) acelera os voos de volta; vem do config.js
+ *   inicio(clip)                  (opção de criarPlayer) segundos pulados no começo do clipe; o
+ *                                 iniciar.mp4 começa em 2 s porque antes disso o planeta fica parado
  *
  * NA OFICINA
  *   Os nomes dos vídeos são sempre videos/<nome>.mp4 (veja a função url). Se um vídeo não carrega,
@@ -40,7 +42,8 @@ const comTimeout = (p, ms, rotulo) => Promise.race([p,
 const quadros = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
 
 // velocidade(clip) → 1 = normal; > 1 toca mais rápido (usado nos voos de volta, config.js → VIDEO.VELOCIDADE_RETORNO).
-export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null, velocidade = () => 1 }) {
+// inicio(clip) → em que segundo o clipe começa (0 = do começo; config.js → VIDEO.PULAR_INICIO).
+export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 8000, margemDuracaoMs = 4000, aoTrocar = null, velocidade = () => 1, inicio = () => 0 }) {
   // frente = camada visível; z = contador de profundidade (quem tem o maior fica por cima).
   const [a, b] = camadas;
   let frente = a, z = 1, parado = false;
@@ -58,16 +61,18 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
     delete el.dataset.clip;
   }
 
-  // Coloca o arquivo na camada, espera poder tocar e volta para o início (tempo 0), pausado.
+  // Coloca o arquivo na camada, espera poder tocar e vai para o ponto de início do clipe, pausado.
   async function carregar(el, clip) {
     el.dataset.clip = clip;
     el.src = url(clip);
     el.load();
     if (el.readyState < 3) await esperarEvento(el, ['canplay'], timeoutCarregarMs, `carregar ${clip}`);
     el.pause();
-    if (el.currentTime !== 0) {
-      el.currentTime = 0;
-      await esperarEvento(el, ['seeked'], timeoutCarregarMs, `voltar ao início de ${clip}`).catch(() => {});
+    // ponto de início: 0, ou alguns segundos à frente quando o começo do vídeo é parado (VIDEO.PULAR_INICIO)
+    const t0 = Math.max(0, Number(inicio(clip)) || 0);
+    if (el.currentTime !== t0) {
+      el.currentTime = t0;
+      await esperarEvento(el, ['seeked'], timeoutCarregarMs, `ir ao início de ${clip}`).catch(() => {});
     }
     // velocidade do clipe (o load() volta tudo para 1; por isso é aplicada aqui, depois de carregar)
     const v = Number(velocidade(clip)) || 1;
@@ -153,7 +158,8 @@ export function criarPlayer({ camadas, pasta = 'videos/', timeoutCarregarMs = 80
   async function tocar(clip, opcoes = {}) {
     // o clipe já está parado no 1º quadro na frente (ex.: iniciar no repouso): toca ele mesmo,
     // sem abrir o mesmo arquivo de novo na outra camada
-    if (frente.dataset.clip === clip && frente.paused && !frente.ended && frente.currentTime < 0.05) {
+    const t0 = Math.max(0, Number(inicio(clip)) || 0);
+    if (frente.dataset.clip === clip && frente.paused && !frente.ended && Math.abs(frente.currentTime - t0) < 0.05) {
       return tocarPreparado(frente, opcoes);
     }
     await tocarPreparado(await prepararPrimeiroQuadro(clip), opcoes);

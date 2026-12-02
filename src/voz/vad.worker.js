@@ -29,6 +29,15 @@ async function iniciar(m) {
   sessao = await ort.InferenceSession.create(m.modelo, { executionProviders: ['wasm'] });
   estado = new ort.Tensor('float32', new Float32Array(2 * 128), [2, 1, 128]);
   sr = new ort.Tensor('int64', BigInt64Array.from([16000n]));
+  // AQUECIMENTO: as primeiras rodadas da rede são bem mais lentas (o navegador ainda está otimizando o
+  // código). Sem isso, no celular o VAD atrasava justamente no primeiro comando ("nave zero").
+  // Roda algumas vezes com silêncio ainda na tela de carregamento e depois zera o estado da rede.
+  const silencio = new Float32Array(CONTEXTO + 512);
+  for (let i = 0; i < 5; i++) {
+    const out = await sessao.run({ input: new ort.Tensor('float32', silencio, [1, silencio.length]), state: estado, sr });
+    estado = out.stateN;
+  }
+  estado = new ort.Tensor('float32', new Float32Array(2 * 128), [2, 1, 128]);
   postMessage({ tipo: 'pronto' });
 }
 

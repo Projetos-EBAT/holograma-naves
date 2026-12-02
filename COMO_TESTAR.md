@@ -39,15 +39,15 @@ A pasta `tests/` pode ir para o GitHub; ela não entra no cache do app.
 | Fale | O que acontece |
 |---|---|
 | "nave zero" | inicia o holograma: `iniciar.mp4` (planeta) → fade → `mapa.mp4`, e para no mapa |
-| "mapa" / "nave mapa" | vai para o mapa (`mapa.mp4`). No planeta: fade → mapa. Numa nave: partículas saindo → `nave-NN-v` se formando → fade → mapa. Antes do "nave zero", toca `iniciar.mp4` e depois o mapa |
+| "nave mapa" | vai para o mapa (`mapa.mp4`). No planeta: fade → mapa. Numa nave: partículas saindo → `nave-NN-v` se formando → fade → mapa. Antes do "nave zero", toca `iniciar.mp4` e depois o mapa |
 | "nave um" … "nave trinta e dois" | do mapa: as bordas do mapa esmaecem até a nave aparecer (sem partículas). Numa nave: partículas saindo → retorno da nave se formando → nova nave |
-| "nave noventa e nove" | volta ao início. Do mapa: `iniciar-v.mp4` direto (sem partículas) → fade → `iniciar.mp4`. De uma nave: partículas saindo → `nave-NN-v` se formando → `iniciar-v.mp4` → fade → `iniciar.mp4` |
+| "nave planeta" | recomeça. Do mapa: `iniciar-v.mp4` direto (sem partículas) → fade → `iniciar.mp4` → fade → `mapa.mp4`. De uma nave: partículas saindo → `nave-NN-v` se formando → `iniciar-v.mp4` → fade → `iniciar.mp4` → fade → `mapa.mp4` |
 
-Um comando dito durante uma animação fica guardado e roda quando ela termina (vale só o último). 
+Um comando dito durante uma animação corta o vídeo em andamento e segue para o novo destino. "mapa" sozinho e "nave noventa e nove" não são mais comandos: o app deve ignorá-los. 
 
 ## 4. Testes pelo console
 No PC: F12 → Console. No celular: conecte no USB e abra `chrome://inspect` no PC.
-- `goto('nave zero')`, `goto('nave 14')`, `goto('nave 99')` — navega como se tivesse ouvido a frase
+- `goto('nave zero')`, `goto('nave 14')`, `goto('nave planeta')` — navega como se tivesse ouvido a frase
 - `simularFrase('nove cinco')` — mostra o que o normalizador entende, sem navegar
 - `saude()` — estado do Vosk, VAD e da navegação
 - `relatorioCache()` — quantos arquivos já estão offline e o espaço usado

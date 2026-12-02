@@ -6,13 +6,16 @@
  *                                                          └─► Silero VAD (só detecta SE há fala)
  *   - O Vosk recebe uma "gramática fechada": a lista de comandos. Ele devolve o texto ouvido e a
  *     confiança (0 a 1) de cada palavra. Resultados com confiança baixa ou com [unk] são descartados.
- *   - O VAD (vad.worker.js) não entende palavras; ele só avisa "começou/parou de falar", e isso
- *     é usado para abaixar a trilha sonora.
+ *   - O VAD (vad.worker.js) não entende palavras; ele só avisa "começou/parou de falar". Isso
+ *     abaixa a trilha sonora enquanto alguém fala e fecha a frase do Vosk quando a fala termina.
  *   - Todo texto aceito passa pelo normalizador e sai por onTexto(frase) para o main.js.
  *   - O microfone fica ligado o tempo todo, inclusive durante vídeos e transições: nada aqui
  *     depende do que está na tela.
  *   - Para responder mais rápido, um comando completo e sem ambiguidade é aceito já pela
- *     "parcial" do Vosk, sem esperar o silêncio do fim da frase (veja aoParcialVosk).
+ *     "parcial" do Vosk, sem esperar o silêncio do fim da frase (veja aoParcialVosk). Comandos que
+ *     começam igual a outro ("nave três" × "nave treze") esperam o resultado final.
+ *   - Quando o VAD percebe que a pessoa parou de falar, o Vosk é obrigado a fechar a frase na hora
+ *     (veja fecharFrase), sem esperar o próprio silêncio dele, que demora com música no ambiente.
  *
  * USO
  *   const voz = criarVoz({ config, gramatica, normalizar })
@@ -28,6 +31,8 @@
  *   - Aceita coisas que ninguém disse? Aumente (ex.: 0.45 → 0.55).
  *   - Abra o console (F12): cada resultado aparece como "[voz] vosk aceito/descartado ...".
  * ========================================================================== */
+import { frasesComParecido } from '../comum/intencoes.js';
+
 // Transforma um caminho relativo em endereço completo (necessário para o Vosk no GitHub Pages).
 const URL_ABS = rel => new URL(rel, document.baseURI).href;
 
@@ -95,6 +100,12 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
   // Por segurança só vale quando o detector de fala (VAD) confirma que alguém falou há pouco (PARCIAL_JANELA_MS).
   const frasesGramatica = (gramatica || []).filter(g => g !== '[unk]');
   const podeCrescer = txt => frasesGramatica.some(g => g.startsWith(txt + ' '));
+  // COMANDOS PARECIDOS: enquanto a pessoa ainda está dizendo "nave treze", a parcial pode mostrar
+  // "nave três" por um instante (o começo das duas palavras soa igual), e o app ia para a nave errada.
+  // Comandos assim ("nave três", "nave quatro", "nave dez"...) NÃO são aceitos pela parcial: esperam o
+  // resultado final, que chega logo depois do fim da fala (veja fecharFrase).
+  // A lista sai de frasesComParecido() em src/comum/intencoes.js.
+  const soPeloFinal = new Set(frasesComParecido(frasesGramatica));
   let falando = false, fimFalaEm = 0;           // estado do VAD
   let parcial = '', parcialDesde = 0;           // parcial atual e desde quando está igual
   let entreguePorParcial = '', entregueEm = 0;  // último comando entregue antes do final
@@ -110,7 +121,7 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     // sem VAD funcionando (falhou ou ainda carregando), a parcial vale sozinha
     const janela = V.PARCIAL_JANELA_MS || 3000;
     if (est.vad === 'ok' && !(falando || agora - fimFalaEm < janela)) return;      // ninguém falando: ignora
-    if (txt.includes('[unk]') || !frasesGramatica.includes(txt) || podeCrescer(txt)) return;
+    if (txt.includes('[unk]') || !frasesGramatica.includes(txt) || podeCrescer(txt) || soPeloFinal.has(txt)) return;
     const frase = normalizar(txt);
     if (!frase || (frase === entreguePorParcial && agora - entregueEm < 3000)) return;
     entreguePorParcial = frase; entregueEm = agora; pedaco = '';
@@ -150,8 +161,8 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     vad.onmessage = ({ data: m }) => {
       if (m.tipo === 'pronto') { est.vad = 'ok'; avisarVad && avisarVad(); }
       else if (m.tipo === 'erro') { est.vad = 'erro'; avisarVad && avisarVad(); log.warn('[voz] VAD falhou; seguindo só com Vosk', m.msg); }
-      else if (m.tipo === 'fala-inicio') { falando = true; segAtual++; est.segmentos++; try { onFala(true); } catch (_) {} }
-      else if (m.tipo === 'fala-fim') { falando = false; fimFalaEm = performance.now(); try { onFala(false); } catch (_) {} }
+      else if (m.tipo === 'fala-inicio') { falando = true; segAtual++; est.segmentos++; log.debug?.(`[voz] fala início (seg ${segAtual})`); try { onFala(true); } catch (_) {} }
+      else if (m.tipo === 'fala-fim') { falando = false; fimFalaEm = performance.now(); log.debug?.(`[voz] fala fim (seg ${segAtual})`); try { onFala(false); } catch (_) {} fecharFrase(); }
     };
     vad.postMessage({ tipo: 'iniciar', modelo: URL_ABS(V.VAD.MODELO), cfg: V.VAD,
       ort: { mjs: URL_ABS(V.ORT.MJS), wasm: URL_ABS(V.ORT.WASM) } });
@@ -173,6 +184,22 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
         }
       }
     }
+  }
+
+  // FIM DA FALA → FECHA A FRASE NA HORA. O Vosk só fecha a frase (resultado final) quando ele mesmo
+  // percebe silêncio, e com a trilha sonora ou barulho no ambiente isso pode levar 1 a 2 segundos.
+  // O detector de fala (VAD) separa voz de música muito melhor: quando ele avisa que a pessoa parou de
+  // falar, o resto do áudio é enviado e o Vosk é obrigado a entregar o resultado final naquele momento.
+  // Se o Vosk já tinha fechado a frase, o pedido volta vazio e é ignorado. (config.js → VOZ.FECHAR_NO_SILENCIO)
+  function fecharFrase() {
+    if (!rec || V.FECHAR_NO_SILENCIO === false) return;
+    try {
+      if (posVosk > 0) {                    // o pedaço de áudio que ainda não tinha ido para o Vosk
+        rec.acceptWaveformFloat(blocoVosk.slice(0, posVosk), TAXA);
+        blocoVosk = new Float32Array(V.VOSK_BLOCO); posVosk = 0;
+      }
+      rec.retrieveFinalResult();
+    } catch (_) {}
   }
 
   // Abre o microfone com cancelamento de eco e de ruído e liga a captura de 16 kHz.

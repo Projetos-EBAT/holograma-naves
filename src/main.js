@@ -69,6 +69,8 @@ const player = criarPlayer({
   aoTrocar: clip => vinheta(clip),
   // voos de volta (nave-XX-v, iniciar-v) tocam mais rápido: são só o caminho até o próximo lugar
   velocidade: clip => (/-v$/.test(clip) ? C.VIDEO.VELOCIDADE_RETORNO || 1 : 1),
+  // começo parado do vídeo que é pulado (iniciar.mp4: o planeta só começa a se mexer aos 2 s)
+  inicio: clip => (C.VIDEO.PULAR_INICIO && C.VIDEO.PULAR_INICIO[clip]) || 0,
 });
 
 /* ---------- vinheta: bordas escuras nos vídeos de fundo claro (config.js → HOLOGRAMA.VINHETA) ---------- */

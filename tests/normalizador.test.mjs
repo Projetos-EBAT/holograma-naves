@@ -8,18 +8,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { criarIntencoes, gramaticaVosk, extenso } from '../src/comum/intencoes.js';
+import { criarIntencoes, gramaticaVosk, extenso, frasesComParecido } from '../src/comum/intencoes.js';
 import { normalizar } from '../src/voz/normalizador.js';
 
 const CONFIG = createRequire(import.meta.url)('../config.js');
 const I = criarIntencoes(CONFIG.TOTAL_NAVES);
 const pad = n => String(n).padStart(2, '0');
 
-test('intenções: 32 naves + mapa (2 frases) + nave zero + nave noventa e nove + nave sair', () => {
-  assert.equal(I.size, CONFIG.TOTAL_NAVES + 5);
+test('intenções: 32 naves + nave mapa + nave zero + nave planeta + nave sair', () => {
+  assert.equal(I.size, CONFIG.TOTAL_NAVES + 4);
+  assert.equal(I.get('mapa'), undefined);                  // só "nave mapa"
   assert.equal(I.get('nave sair'), 'sair');
+  assert.equal(I.get('nave planeta'), 'reiniciar');
+  assert.equal(I.get('nave noventa e nove'), undefined);   // substituído por "nave planeta"
   assert.equal(I.get('nave zero'), 'iniciar');
-  assert.equal(I.get('nave noventa e nove'), 'reiniciar');
   assert.equal(I.get('nave tres'), 'nave-03');
   assert.equal(I.get('nave quatorze'), 'nave-14');
   assert.equal(I.get('nave trinta e dois'), 'nave-32');
@@ -30,10 +32,10 @@ test('intenções: 32 naves + mapa (2 frases) + nave zero + nave noventa e nove 
 test('gramática do Vosk: grafias do modelo, variantes e [unk]', () => {
   const g = gramaticaVosk(I);
   for (const f of ['nave três', 'nave vinte e três', 'nave catorze', 'nave quatorze', 'nave dezasseis',
-    'nave dezassete', 'nave dezanove', 'mapa', 'nave mapa', 'nave zero', 'nave noventa e nove', '[unk]'])
+    'nave dezassete', 'nave dezanove', 'nave mapa', 'nave zero', 'nave planeta', '[unk]'])
     assert.ok(g.includes(f), f);
   assert.ok(!g.includes('nave tres'), 'Vosk deve receber "três" com acento');
-  for (const f of ['iniciar', 'início', 'voltar']) assert.ok(!g.includes(f), f);
+  for (const f of ['iniciar', 'início', 'voltar', 'nave noventa e nove', 'mapa']) assert.ok(!g.includes(f), f);
   assert.equal(new Set(g).size, g.length);
 });
 
@@ -75,12 +77,12 @@ const CASOS = [
   ['nav oito', 'nave oito'], ['naves doze', 'nave doze'], ['nove nove', 'nave nove'], ['nave nove', 'nave nove'],
   ['nove mapa', 'nave mapa'], ['nove vinte e um', 'nave vinte e um'],
   // mapa
-  ['mapa', 'mapa'], ['Mapa.', 'mapa'], ['nave mapa', 'nave mapa'], ['o mapa', 'mapa'], ['vai para o mapa', 'mapa'],
-  ['mapa por favor', 'mapa'],
-  // nave zero / nave noventa e nove (iniciar, início e voltar não são mais comandos)
+  ['nave mapa', 'nave mapa'], ['Nave mapa.', 'nave mapa'], ['a nave mapa', 'nave mapa'], ['nave mapa por favor', 'nave mapa'],
+  ['mapa', null], ['Mapa.', null], ['o mapa', null], ['vai para o mapa', null],
+  // nave zero / nave planeta (iniciar, início, voltar e "nave noventa e nove" não são mais comandos)
   ['nave zero', 'nave zero'], ['Nave 0', 'nave zero'], ['nave 00', 'nave zero'], ['nove zero', 'nave zero'],
-  ['nave noventa e nove', 'nave noventa e nove'], ['nave noventa nove', 'nave noventa e nove'],
-  ['Nave 99.', 'nave noventa e nove'], ['nove noventa e nove', 'nave noventa e nove'],
+  ['nave planeta', 'nave planeta'], ['Nave planeta.', 'nave planeta'], ['[unk] nave planeta', 'nave planeta'],
+  ['nave noventa e nove', null], ['Nave 99.', null], ['planeta', null],
   ['iniciar', null], ['início', null], ['voltar', null], ['nave noventa', null], ['nave 98', null],
   // preenchimento antes e depois
   ['a nave cinco', 'nave cinco'], ['quero a nave seis', 'nave seis'], ['vamos pra nave sete', 'nave sete'],
@@ -90,7 +92,7 @@ const CASOS = [
   // fuzzy seguro
   ['nave sinco', 'nave cinco'], ['nave doiz', 'nave dois'], ['nave quatro', 'nave quatro'], ['nave quatru', 'nave quatro'],
   ['nave dezoitu', 'nave dezoito'], ['nave onse', 'nave onze'], ['nave quinse', 'nave quinze'],
-  ['nave sei', 'nave seis'], ['mapas', 'mapa'], ['nave zeru', 'nave zero'],
+  ['nave sei', 'nave seis'], ['nave mapas', 'nave mapa'], ['nave zeru', 'nave zero'],
   // deve ser recusado (null)
   ['', null], ['   ', null], ['[unk]', null], [null, null], [undefined, null],
   ['nave', null], ['cinco', null], ['zero', null], ['nave 33', null],
@@ -121,4 +123,13 @@ test('"nave sair" é reconhecido e não se confunde com "nave seis"', () => {
   assert.equal(normalizar('[unk] nave sair', I), 'nave sair');
   assert.equal(normalizar('nave seis', I), 'nave seis');
   assert.equal(normalizar('sair', I), null);
+});
+
+test('comandos parecidos ("nave três" × "nave treze") esperam o resultado final da voz', () => {
+  const parecidos = frasesComParecido(gramaticaVosk(I));
+  for (const f of ['nave dez', 'nave três', 'nave quatro', 'nave treze', 'nave dezoito'])
+    assert.ok(parecidos.includes(f), f);
+  // estes continuam rápidos (aceitos já pela parcial); "nave nove" ficou rápido de novo sem o 99
+  for (const f of ['nave zero', 'nave nove', 'nave cinco', 'nave um', 'nave sair', 'nave planeta', 'nave mapa', 'nave vinte e três'])
+    assert.ok(!parecidos.includes(f), f);
 });

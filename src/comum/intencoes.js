@@ -3,8 +3,8 @@
  *
  * PARA QUE SERVE
  *   Define QUAIS frases o app entende e para onde cada uma leva:
- *     "nave zero" → 'iniciar'      "nave noventa e nove" → 'reiniciar'
- *     "mapa" / "nave mapa" → 'mapa'   "nave um" … "nave trinta e dois" → 'nave-01' … 'nave-32'
+ *     "nave zero" → 'iniciar'      "nave planeta" → 'reiniciar'
+ *     "nave mapa" → 'mapa'   "nave um" … "nave trinta e dois" → 'nave-01' … 'nave-32'
  *     "nave sair" → 'sair' (fecha o app; tratado no main.js, não é um lugar do holograma)
  *   As frases ficam em minúsculas e SEM acento ("nave tres"), uma grafia por comando.
  *
@@ -39,10 +39,9 @@ const pad = n => String(n).padStart(2, '0');
 // Monta o dicionário frase → destino. Um Map é como uma tabela de duas colunas.
 export function criarIntencoes(totalNaves = 32) {
   const m = new Map();
-  m.set('mapa', 'mapa');
-  m.set('nave mapa', 'mapa');
+  m.set('nave mapa', 'mapa');            // só com "nave" na frente ("mapa" sozinho deixou de ser comando)
   m.set('nave zero', 'iniciar');         // inicia o holograma (iniciar.mp4)
-  m.set('nave noventa e nove', 'reiniciar'); // volta ao estágio inicial (iniciar-v.mp4 → iniciar.mp4)
+  m.set('nave planeta', 'reiniciar');    // recomeça: iniciar-v.mp4 → iniciar.mp4 → mapa.mp4 (substituiu o "nave noventa e nove", que se confundia com "nave nove")
   m.set('nave sair', 'sair');           // fecha o aplicativo (main.js → encerrar)
   for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)}`, `nave-${pad(n)}`);
   return m;
@@ -72,4 +71,26 @@ export function gramaticaVosk(intencoes) {
   }
   frases.add('[unk]');
   return [...frases];
+}
+
+/* comandos que começam igual a outro (ex.: "nave três" × "nave treze") */
+// Enquanto a pessoa diz "nave treze", o reconhecedor de voz pode mostrar "nave três" por um instante,
+// porque o começo das duas palavras soa igual (foi assim que o antigo "nave noventa e nove" virava
+// "nave nove"). Esta função devolve as frases cuja última palavra começa com as mesmas 3 letras (ou mais)
+// de uma palavra diferente, na mesma posição, em outra frase que tem as mesmas palavras antes.
+// Exemplos: "nave três" (treze), "nave quatro" (quatorze), "nave dez" (dezoito). Essas frases só valem
+// pelo resultado final (voz.js).
+export function frasesComParecido(frases) {
+  const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const inicioIgual = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+  const lista = frases.filter(f => f !== '[unk]');
+  return lista.filter(txt => {
+    const p = txt.split(' '), n = p.length, ultima = semAcento(p[n - 1]), antes = p.slice(0, -1).join(' ');
+    return lista.some(g => {
+      const q = g.split(' ');
+      if (q.length < n || q.slice(0, n - 1).join(' ') !== antes) return false;
+      const outra = semAcento(q[n - 1]);
+      return outra !== ultima && inicioIgual(outra, ultima) >= 3;
+    });
+  });
 }
