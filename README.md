@@ -35,8 +35,17 @@ A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limi
 
 ### Instalar no Linux (Zorin OS, Ubuntu e outros com GNOME)
 O atalho que o Chrome cria na área de trabalho vem bloqueado pelo sistema: aparece com ícone "quebrado" e não abre.
-Clique nele com o botão direito → **Permitir execução** (*Allow Launching*), uma vez só. O app também fica no menu de
-aplicativos. Se o ícone continuar errado, use o Chrome em pacote `.deb` (as versões Flatpak/Snap têm falhas nos atalhos de apps).
+Isso é uma trava do próprio sistema, que o app não consegue remover. Para liberar, uma vez só:
+1. Clique com o botão **direito** no ícone e escolha **Permitir execução** (*Allow Launching*).
+2. Se essa opção não aparecer, rode no Terminal (o nome do arquivo é o que o Chrome criou na área de trabalho):
+   ```bash
+   chmod +x ~/Desktop/chrome-aaelhnocbdkhjoldpkdnealbjcphfpkl-Default.desktop && gio set ~/Desktop/chrome-aaelhnocbdkhjoldpkdnealbjcphfpkl-Default.desktop metadata::trusted true
+   ```
+   Se a pasta se chamar "Área de Trabalho", troque `Desktop` por `Área\ de\ Trabalho`. Se o nome do arquivo for outro,
+   veja com `ls ~/Desktop/*.desktop`.
+3. Outra opção é abrir o app pelo **menu de aplicativos** ou fixá-lo na **barra inferior**, que não têm essa trava.
+
+Se o ícone continuar errado, use o Chrome em pacote `.deb` (as versões Flatpak/Snap têm falhas nos atalhos de apps).
 
 ### 2. No dia a dia
 - Abra o app pelo ícone. Se aparecer a tela preta com o anel azul, toque em qualquer lugar dela: o navegador exige
@@ -184,25 +193,28 @@ Tudo roda **dentro do celular**: nenhuma chamada a servidor, CDN ou API depois d
 ### Estrutura
 
 ```
-index.html              tela (2 vídeos, partículas, vinheta, tela de toque e de carregamento)
-config.js               todas as constantes: voz, holograma, partículas, trilha, cache
+index.html              tela (2 vídeos, partículas, vinheta, tela dos 3 modos, tela de toque e de carregamento)
+manual.html             manual de uso (aberto pelo botão da tela inicial)
+config.js               todas as constantes: modos, voz, holograma, partículas, trilha, cache
 sw.js                   service worker (offline)
 manifest.webmanifest    instalação do PWA (nome, ícones, tela cheia)
 icons/                  ícones do app instalado e planeta da tela de carregamento (gerados de src/imagem/Icon_Planeta.png) e miniatura de compartilhar
 src/
   main.js               liga tudo
   comum/intencoes.js    frases de comando → destino; gera a gramática do Vosk
+  comum/modos.js        os 3 modos de uso (pasta dos vídeos, holograma, naves liberadas)
   estado/               máquina de estados (pura) e navegador
   video/player.js       troca de vídeos em 2 camadas
   visual/               partículas (Three.js) e partículas da margem
   voz/                  microfone, Vosk, VAD, normalizador de números
   audio/trilha.js       trilha sonora que abaixa durante a fala
-  pwa/                  quiosque (permissões, tela cheia, watchdog) e download para o cache
+  pwa/                  tela dos modos (selecao.js), quiosque (permissões, tela cheia, watchdog) e download para o cache
   qa.js                 atalhos de teste no console
   imagem/               imagens originais: Favicon.ico (aba do navegador), Icon_Planeta.png, thumbnail.png
 lib/                    Vosk, Three.js e ONNX Runtime (cópias locais)
 model/                  modelo Vosk em português e Silero VAD
-videos/                 iniciar, iniciar-v, mapa, nave-01 … nave-32 (+ versões -v de saída)
+videos/                 iniciar, iniciar-v, mapa, nave-01 … nave-32 (+ versões -v de saída), em 720p
+videos-original/        os mesmos vídeos em 1080p (só no computador; fora do git, ver "Modos de uso")
 audio/trilhaSonora.mp3  trilha instrumental
 tests/                  testes automáticos
 servidor.py             servidor local para testar no PC
@@ -238,6 +250,9 @@ microfone
 | `index.html` | a única página: visual (CSS) e as camadas de vídeo | texto da miniatura de compartilhamento |
 | `src/main.js` | o maestro: cria as peças e liga uma na outra | entender o fluxo; testar com `goto()` |
 | `src/comum/intencoes.js` | lista de comandos de voz e para onde levam | criar um comando novo |
+| `src/comum/modos.js` | os 3 modos de uso (valores em `config.js → MODOS`) | mudar o que cada modo faz |
+| `src/pwa/selecao.js` | tela inicial dos 3 modos e aviso do Holograma Notebook no celular | (raramente) |
+| `manual.html` | manual de uso | atualizar instruções para o público |
 | `src/voz/normalizador.js` | limpa o texto ouvido e acha o comando | aceitar um jeito novo de falar |
 | `src/voz/voz.js` | microfone, Vosk e detector de fala | diagnóstico da voz |
 | `src/estado/maquina.js` | **as regras**: qual vídeo e efeito vêm depois de qual | mudar a ordem ou os efeitos |

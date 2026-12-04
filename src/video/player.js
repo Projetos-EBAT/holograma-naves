@@ -21,7 +21,8 @@
  *                                 iniciar.mp4 começa em 2 s porque antes disso o planeta fica parado
  *
  * NA OFICINA
- *   Os nomes dos vídeos são sempre videos/<nome>.mp4 (veja a função url). Se um vídeo não carrega,
+ *   Os nomes dos vídeos são sempre <pasta>/<nome>.mp4 (veja a função url); a pasta vem do modo:
+ *   videos/ (720p) ou videos-original/ (notebook/PC). Se um vídeo não carrega,
  *   confira o nome do arquivo: maiúsculas/minúsculas fazem diferença no GitHub Pages.
  * ========================================================================== */
 // Espera um evento do vídeo (ex.: 'canplay' = já dá para tocar), com limite de tempo e tratamento de erro.

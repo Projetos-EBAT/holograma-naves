@@ -9,13 +9,14 @@
  *   Por ser "puro" (sem tela, sem tempo), dá para testar no computador: tests/maquina.test.mjs.
  *
  * ESTADOS (onde o app pode estar parado)
- *   'repouso'  tela parada no 1º quadro de iniciar.mp4 (antes de "nave zero")
+ *   'repouso'  tela parada no 1º quadro de iniciar.mp4 (antes do primeiro comando)
  *   'iniciar'  planeta (só de passagem: depois dele vem sempre o mapa)
  *   'mapa'     mapa.mp4 parado no último quadro
  *   'nave-NN'  vídeo da nave parado no último quadro (com o quadro de informações)
  *
  * DESTINOS (o que cada comando pede)
- *   'iniciar' = "nave zero"   'reiniciar' = "nave planeta"   'mapa' = "nave mapa"   'nave-NN' = "nave N"
+ *   'iniciar' = início (não tem mais comando próprio: o "nave zero" saiu em 2026-12-04; na tela
+ *   inicial o "nave mapa" faz o mesmo)   'reiniciar' = "nave planeta"   'mapa' = "nave mapa"   'nave-NN' = "nave N"
  *
  * TIPOS DE PASSO
  *   { tipo: 'clip', clip: 'nome' }  toca videos/nome.mp4 até o fim
@@ -30,7 +31,7 @@
  *   nave Y:  nave X → [partículas, nave Y-v, nave X]; mapa → [partículas, nave Y-v, fade, mapa];
  *            "nave planeta" → [partículas, nave Y-v, ...VOLTA_PLANETA]
  *   VOLTA_PLANETA = [iniciar-v, fade, iniciar, fade, mapa]: o "nave planeta" volta ao planeta e,
- *   como no "nave zero", segue sozinho para o mapa. (Ele substituiu o antigo "nave noventa e nove".)
+ *   como no início, segue sozinho para o mapa. (Ele substituiu o antigo "nave noventa e nove".)
  *   Pedir o lugar onde já está não faz nada.
  *   Modo Holograma Celular (opcoes.permitirNaves = false): destinos 'nave-NN' são ignorados (plano vazio).
  *   Comando dito durante um vídeo: veja planoInterrompido() (corta o vídeo e segue para o novo destino).
@@ -39,7 +40,7 @@
  *   - Mudar a ordem dos vídeos ou trocar um efeito = mudar as listas dentro da função plano().
  *   - Depois de mudar, rode `node --test` e ajuste tests/maquina.test.mjs para a nova regra.
  * ========================================================================== */
-// Quando o app abre, ele está em repouso (planeta parado, esperando "nave zero").
+// Quando o app abre, ele está em repouso (planeta parado, esperando o primeiro comando, "nave mapa").
 export const ESTADO_INICIAL = 'repouso';
 
 // Expressão regular que reconhece nomes de nave: 'nave-' seguido de 2 dígitos (ex.: nave-07).
@@ -71,7 +72,7 @@ const clip = c => ({ tipo: 'clip', clip: c });
 const P = { tipo: 'particulas' };
 const F = { tipo: 'fade' };
 const B = { tipo: 'bordas' };
-// "nave planeta": voo de volta ao planeta, o planeta e, em seguida, o mapa (igual ao "nave zero")
+// "nave planeta": voo de volta ao planeta, o planeta e, em seguida, o mapa (igual ao início)
 const VOLTA_PLANETA = [clip('iniciar-v'), F, clip('iniciar'), F, clip('mapa')];
 
 /**
@@ -88,19 +89,19 @@ export function plano(atual, destino, opcoes = {}) {
 
   // --- Estado: tela inicial (antes do primeiro comando) ---
   if (atual === 'repouso') {
-    // "nave zero", "nave mapa" e "nave planeta" fazem o mesmo aqui: planeta e depois mapa
+    // início, "nave mapa" e "nave planeta" fazem o mesmo aqui: planeta e depois mapa
     if (destino === 'iniciar' || destino === 'mapa' || destino === 'reiniciar') return [clip('iniciar'), F, clip('mapa')];
     if (ehNave) return [clip('iniciar'), B, clip(destino)];
     return [];
   }
-  // --- Estado: planeta (de passagem, durante o "nave zero" ou o "nave planeta") ---
+  // --- Estado: planeta (de passagem, durante o início ou o "nave planeta") ---
   if (atual === 'iniciar') {
     if (destino === 'mapa' || destino === 'iniciar') return [F, clip('mapa')];
     if (ehNave) return [B, clip(destino)];
     if (destino === 'reiniciar') return VOLTA_PLANETA;
     return [];
   }
-  // Já está no destino (ou pediu "nave zero" fora do planeta): não faz nada.
+  // Já está no destino (ou pediu o início fora do planeta): não faz nada.
   if (destino === atual || destino === 'iniciar') return [];
   // --- Estado: mapa ---
   if (atual === 'mapa') {
@@ -122,7 +123,7 @@ export function plano(atual, destino, opcoes = {}) {
  * (há `tocouMs` milissegundos). Responde o que fazer, sem esperar a sequência antiga terminar:
  *   { cortar: true,  passos }  interrompe o clipe agora e segue `passos` a partir da imagem atual
  *   { cortar: false, passos }  deixa o clipe terminar e depois segue `passos` (só no "nave planeta" durante um voo de volta)
- *   null                       o comando não muda nada (ex.: "nave zero" fora do planeta)
+ *   null                       o comando não muda nada (ex.: pedir o início fora do planeta)
  * Regras:
  *   - voo de entrada de uma nave (nave-XX): corta. Se a nave mal começou (até CEDO_MS), conta como
  *     se ainda estivesse no mapa; senão, conta como já estando na nave (sai com partículas).

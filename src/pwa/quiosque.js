@@ -2,20 +2,25 @@
  * ARQUIVO: src/pwa/quiosque.js — deixa o celular funcionando sozinho numa exposição
  *
  * O QUE ELE CUIDA
- *   - Microfone: pede a permissão assim que o app abre (o Android mostra o aviso dele).
- *   - Som: navegadores só liberam som depois de um toque. Se for preciso, a tela preta com o anel
- *     azul fica esperando um toque; o anel externo mostra o progresso do download offline.
+ *   É criado só DEPOIS da escolha do modo (src/pwa/selecao.js), para nada carregar antes do clique.
+ *   - Microfone: pede a permissão assim que é criado (o Android mostra o aviso dele).
+ *   - Som: navegadores só liberam som depois de um toque. Normalmente o clique no botão do modo já é
+ *     esse toque (acGesto). Numa recarga da mesma sessão (sem a tela dos modos), se for preciso, a tela
+ *     preta com o anel azul fica esperando um toque; o anel externo mostra o progresso do download offline.
  *   - Carregamento: depois do toque, a mesma tela mostra o planeta (tela de carregamento) até a voz
  *     estar pronta para entender o primeiro comando; só então ela some (liberarTela).
  *   - Encerrar ("nave sair"): desliga o vigia, solta a tela cheia e fecha o app; se o navegador não
- *     deixar fechar, fica uma tela preta, e um toque nela abre o app de novo.
- *   - Tela cheia e tela travada deitada (o celular fica de tela para baixo na caixa).
+ *     deixar fechar: no computador volta para a tela dos 3 modos; no celular fica uma tela preta, e um
+ *     toque nela abre o app de novo.
+ *   - Tela cheia e tela travada deitada nos modos de holograma (QUIOSQUE.ORIENTACAO; o modo Normal não trava).
+ *   - detectarCelular(): celular/tablet ou computador (decide a pasta de vídeos do modo Normal e o aviso
+ *     do Holograma Notebook no celular).
  *   - Wake Lock: impede a tela de apagar sozinha.
  *   - storage.persist(): pede ao navegador para não apagar os ≈ 320 MB guardados.
  *   - Vigia (watchdog): se a voz parar de receber áudio, reinicia; se a navegação travar, recarrega.
  *
  * USO
- *   const q = criarQuiosque({ overlay, config })
+ *   const q = criarQuiosque({ overlay, config, acGesto })
  *   q.aguardarToque() → AudioContext liberado (a tela passa a "carregando")
  *   q.mostrarCarregamento(0..1);  q.liberarTela()  (tira a tela de carregamento)
  *   q.mostrarProgresso(0..1);  q.iniciarWatchdog({ voz, nav });  q.encerrar()

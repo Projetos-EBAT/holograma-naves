@@ -25,7 +25,7 @@ const o = { totalNaves: N };
 
 test('estado inicial é repouso', () => assert.equal(ESTADO_INICIAL, 'repouso'));
 
-test('repouso: "nave zero", "mapa" e "nave planeta" tocam iniciar → fade → mapa e param no mapa', () => {
+test('repouso: início, "nave mapa" e "nave planeta" tocam iniciar → fade → mapa e param no mapa', () => {
   for (const d of ['iniciar', 'mapa', 'reiniciar']) {
     assert.deepEqual(tipos(plano('repouso', d, o)), ['iniciar', '~', 'mapa']);
     assert.equal(estadoFinal('repouso', d, o), 'mapa');

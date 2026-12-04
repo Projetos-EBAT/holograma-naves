@@ -14,11 +14,14 @@
  *      O modo decide a pasta dos vídeos, o visual de holograma e se as naves valem (src/comum/modos.js).
  *   1. montarPalco(): aplica espelho, giro, tamanho e filtro do holograma (config.js → HOLOGRAMA).
  *   2. Cria as intenções (lista de comandos), o player de vídeo, as partículas e o navegador.
- *   3. boot(): registra o service worker (modo offline) e mostra o 1º quadro de iniciar.mp4.
- *   4. Depois do toque/liberação de áudio: mostra a tela de carregamento (planeta), liga o
- *      reconhecimento de voz e só tira a tela quando a voz está pronta. A trilha sonora começa
+ *   (antes do passo 1) registrarSW() registra o service worker (modo offline) e temOriginais() confere se a
+ *      pasta videos-original/ existe no servidor (senão, os modos de alta resolução usam videos/).
+ *   3. boot(): começa a guardar os vídeos do modo para o offline e mostra o 1º quadro de iniciar.mp4.
+ *   4. Com o som liberado (clique do modo, ou toque/liberação automática numa recarga): a tela de
+ *      carregamento (planeta) fica, a voz liga e a tela só sai quando a voz está pronta. A trilha sonora começa
  *      no primeiro comando ("nave mapa"), para o microfone ouvir esse comando sem música por cima.
- *   5. "nave sair": desliga voz, música e vídeos e fecha o app (encerrar()).
+ *   5. "nave sair": desliga voz, música e vídeos, esquece o modo e fecha o app (encerrar()). Se o navegador
+ *      não deixar fechar: no computador volta para a tela dos 3 modos; no celular fica a tela preta.
  *
  * NA OFICINA
  *   - Para entender um comando de ponta a ponta, siga a função onTexto() deste arquivo.

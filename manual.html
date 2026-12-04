@@ -36,7 +36,7 @@
   a { color: var(--ciano); }
   q { quotes: '“' '”'; color: #fff; font-weight: 600; }
   em { color: var(--suave); font-style: normal; font-size: .92em; }
-  code { background: rgba(0, 220, 255, .1); border: 1px solid rgba(0, 220, 255, .2); border-radius: 6px; padding: 0 .35em; font-size: .9em; }
+  code { background: rgba(0, 220, 255, .1); border: 1px solid rgba(0, 220, 255, .2); border-radius: 6px; padding: 0 .35em; font-size: .9em; overflow-wrap: anywhere; }
   nav.indice { display: flex; flex-wrap: wrap; gap: 8px; }
   nav.indice a, .voltar { display: inline-flex; align-items: center; gap: .4em; padding: .45em 1em; border-radius: 999px;
              border: 1px solid var(--borda); background: rgba(0, 30, 48, .6); color: var(--texto); text-decoration: none; font-size: 14px; }
@@ -144,6 +144,10 @@
     <ol>
       <li>Clique com o botão direito no ícone <b>Naves</b> da área de trabalho.</li>
       <li>Escolha <b>Permitir execução</b> (em inglês, <i>Allow Launching</i>). O ícone do planeta aparece e o atalho passa a abrir o app.</li>
+      <li>Se essa opção não aparecer, abra o <b>Terminal</b> e rode:<br>
+          <code>chmod +x ~/Desktop/chrome-aaelhnocbdkhjoldpkdnealbjcphfpkl-Default.desktop &amp;&amp; gio set ~/Desktop/chrome-aaelhnocbdkhjoldpkdnealbjcphfpkl-Default.desktop metadata::trusted true</code><br>
+          Se a pasta se chamar “Área de Trabalho”, troque <code>Desktop</code> por <code>Área\ de\ Trabalho</code>.
+          Se o nome do arquivo for outro, veja com <code>ls ~/Desktop/*.desktop</code>.</li>
       <li>Se o ícone continuar errado, use o Chrome instalado pelo pacote <code>.deb</code> do site do Google.
           As versões Flatpak e Snap do navegador têm falhas conhecidas nos atalhos de apps.</li>
     </ol>
