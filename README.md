@@ -43,8 +43,8 @@ A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limi
 - Coloque o celular **de tela para baixo** no topo da caixa, com o acetato inclinado a 45° por baixo dele, e fale
   os comandos. A tela fica travada deitada (não gira sozinha) e a imagem já sai espelhada para o reflexo ler certo.
 - Posição: o **topo da imagem** (o lado de cima do vídeo) fica virado para o **fundo** da caixa, longe de quem assiste.
-  Se o holograma aparecer de cabeça para baixo, troque `HOLOGRAMA.ESPELHAR` para `'vertical'` no `config.js`;
-  se aparecer com os textos ao contrário, use `'horizontal'` (o padrão).
+  O padrão é `HOLOGRAMA.ESPELHAR: 'vertical'` no `config.js` (texto legível e de pé no reflexo). Se na sua caixa o
+  holograma aparecer de cabeça para baixo, use `'horizontal'`.
 
 ### 3. Comandos de voz
 

@@ -107,9 +107,11 @@
     // Como a imagem é desenhada na tela para virar holograma no acetato.
     HOLOGRAMA: {
       ESCALA: 0.72,                        // tamanho do vídeo em relação à tela (o resto é margem escura)
-      ESPELHAR: 'horizontal',              // 'horizontal' | 'vertical' | 'nenhum' — o acetato inverte a imagem.
-                                           // Caixa com celular de tela para baixo no teto e acetato a 45°: 'horizontal' com o
-                                           // topo da imagem virado para o FUNDO da caixa; se ela aparecer de cabeça para baixo, 'vertical'
+      ESPELHAR: 'vertical',                // 'horizontal' | 'vertical' | 'nenhum' — o acetato inverte a imagem.
+                                           // 2026-12-04: com 'horizontal' o reflexo saía legível mas de cabeça para baixo
+                                           // (= girado 180°); 'vertical' é exatamente 'horizontal' + giro de 180°, então
+                                           // corrige só a orientação e mantém o texto legível. Vale nos 2 modos de holograma;
+                                           // o modo Navegação Normal não espelha. Se voltar a sair de cabeça para baixo, 'horizontal'
       GIRAR: 0,                            // 0 | 90 | 180 | 270 graus, conforme a posição do celular na estrutura
       BORDA_SUAVE: 0.07,                   // quanto da borda do vídeo some em degradê (0 = borda reta)
       FILTRO_VIDEO: 'contrast(1.12) saturate(1.15)', // CSS filter: mais contraste ajuda o "flutuar" na placa
@@ -149,7 +151,7 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v29',
+      APP: 'naves-app-v30',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
       VIDEOS_ORIGINAL: 'naves-videos-original-v1', // vídeos em resolução original (só notebook/PC, guardados sob demanda)

@@ -66,7 +66,7 @@ test('configDoModo aplica o modo sem mexer no CONFIG original', () => {
   assert.equal(C.QUIOSQUE.ORIENTACAO, null);
   assert.equal(C.PASTA_VIDEOS, CONFIG.PASTA_VIDEOS_ORIGINAL);
   assert.equal(C.listaVideos().length, 3 + 2 * N);
-  assert.equal(CONFIG.HOLOGRAMA.ESPELHAR, 'horizontal');          // original intacto
+  assert.equal(CONFIG.HOLOGRAMA.ESPELHAR, 'vertical');            // original intacto
   assert.equal(CONFIG.PASTA_VIDEOS, 'videos/');
 });
 

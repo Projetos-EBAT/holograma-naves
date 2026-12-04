@@ -59,7 +59,7 @@ Mensagens `[voz]` no console mostram cada frase ouvida, a confiança e se foi ac
 
 ## 5. Holograma (celular deitado sobre a placa)
 Tudo em `config.js` → `HOLOGRAMA`:
-- `ESPELHAR`: o acetato inverte a imagem. Padrão `'horizontal'` (celular de tela para baixo no topo da caixa, topo da imagem virado para o fundo). De cabeça para baixo: `'vertical'`.
+- `ESPELHAR`: o acetato inverte a imagem. Padrão `'vertical'` (desde 2026-12-04: com `'horizontal'` o reflexo saía de cabeça para baixo na caixa da usuária). Se sair de cabeça para baixo em outra caixa: `'horizontal'`.
 - `QUIOSQUE.ORIENTACAO`: tela travada deitada (`'landscape-primary'`), para o celular de tela para baixo não girar sozinho.
 - `GIRAR`: `0`, `90`, `180` ou `270`, para alinhar o vídeo com a placa.
 - `ESCALA`: tamanho do vídeo (0.72 = 72% da tela); o resto é margem escura com partículas (`MARGEM`).
