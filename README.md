@@ -21,6 +21,18 @@ botão nem menu, e depois de instalado o app **funciona sem internet**.
 
 Pronto: a partir daí, abra pelo ícone, mesmo no modo avião.
 
+### Modos de uso (tela inicial)
+Ao abrir, o app mostra 3 botões. Nada carrega antes da escolha (microfone, voz, vídeos):
+| Modo | Vídeos | Imagem | Comandos |
+|---|---|---|---|
+| **Holograma Notebook** | originais (`videos-original/`) | espelhada e reduzida, margem de partículas e vinheta | todos |
+| **Holograma Celular** | 720p (`videos/`) | espelhada e reduzida, margem de partículas e vinheta | só os gerais (sem naves) |
+| **Navegação Normal** | PC: originais · celular: 720p | sem espelho, tela inteira, sem margem/vinheta | todos |
+
+Também há os botões **Manual de uso** (`manual.html`) e **Código no GitHub**. Para trocar de modo, fale "nave sair" e abra o app de novo.
+A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limite de 1 GB por site): no notebook, rode
+`python servidor.py` na pasta do projeto com ela presente. Sem ela, os modos de alta resolução usam os vídeos 720p.
+
 ### 2. No dia a dia
 - Abra o app pelo ícone. Se aparecer a tela preta com o anel azul, toque em qualquer lugar dela: o navegador exige
   um toque para liberar o som.

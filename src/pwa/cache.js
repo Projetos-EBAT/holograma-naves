@@ -8,7 +8,9 @@
  *   Também baixa a trilha sonora (opcional).
  *
  * USO
- *   garantirCache({ config, aoProgresso, podeBaixar? }) → resultado { videos:{feitos,total,faltando[]}, ... }
+ *   garantirCache({ config, aoProgresso, podeBaixar?, original? }) → resultado { videos:{feitos,total,faltando[]}, ... }
+ *     original = true (notebook/PC): guarda os vídeos de PASTA_VIDEOS_ORIGINAL no cache VIDEOS_ORIGINAL.
+ *     No celular é sempre false: a pasta original (≈ 700 MB) nunca é baixada para o celular.
  *   relatorioCache({ config })                          → quanto já está guardado e o espaço usado
  * ========================================================================== */
 // Evita rodar dois downloads ao mesmo tempo: se já está baixando, devolve o mesmo trabalho.
@@ -46,12 +48,14 @@ async function garantirLista(nomeCache, urls, aoProgresso, rotulo, podeBaixar) {
 }
 
 // Baixa primeiro os vídeos (obrigatórios) e depois a trilha (opcional).
-export function garantirCache({ config, aoProgresso, podeBaixar }) {
+export function garantirCache({ config, aoProgresso, podeBaixar, original = false }) {
   if (rodando) return rodando;
   const C = config;
-  const videos = C.listaVideos().map(n => `${C.PASTA_VIDEOS}${n}.mp4`);
+  const pasta = original ? C.PASTA_VIDEOS_ORIGINAL : C.PASTA_VIDEOS;
+  const nomeCache = original ? C.CACHE_VERSOES.VIDEOS_ORIGINAL : C.CACHE_VERSOES.VIDEOS;
+  const videos = C.listaVideos().map(n => `${pasta}${n}.mp4`);
   rodando = (async () => {
-    const rv = await garantirLista(C.CACHE_VERSOES.VIDEOS, videos, aoProgresso, 'videos', podeBaixar);
+    const rv = await garantirLista(nomeCache, videos, aoProgresso, 'videos', podeBaixar);
     const opcionais = C.TRILHA && C.TRILHA.ATIVO ? [C.TRILHA.ARQUIVO] : [];
     const rw = await garantirLista(C.CACHE_VERSOES.MODELOS, opcionais, aoProgresso, 'opcionais', podeBaixar);
     if (rv.faltando.length) console.warn('[cache] vídeos que faltam:', rv.faltando);

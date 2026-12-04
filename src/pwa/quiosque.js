@@ -20,7 +20,9 @@
  *   q.mostrarCarregamento(0..1);  q.liberarTela()  (tira a tela de carregamento)
  *   q.mostrarProgresso(0..1);  q.iniciarWatchdog({ voz, nav });  q.encerrar()
  * ========================================================================== */
-export function criarQuiosque({ overlay, config }) {
+// acGesto: AudioContext já criado no clique da tela de modos (src/pwa/selecao.js). Com ele, o som já está
+// liberado e aguardarToque() passa direto para a tela de carregamento (planeta), sem pedir outro toque.
+export function criarQuiosque({ overlay, config, acGesto = null }) {
   const Q = config.QUIOSQUE;
   let wake = null, ac = null, vigia = null;
 
@@ -42,9 +44,7 @@ export function criarQuiosque({ overlay, config }) {
   });
 
   // Descobre se está num celular/tablet (pelo navegador ou pelo tipo de tela).
-  const ehCelular = !!((navigator.userAgentData && navigator.userAgentData.mobile)
-    || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-    || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900));
+  const ehCelular = detectarCelular();
 
   // pede o microfone assim que a página abre: o Android mostra o aviso nativo de permissão.
   // Fecha a captura em seguida; a voz reabre depois sem perguntar de novo (permissão já dada).
@@ -71,7 +71,8 @@ export function criarQuiosque({ overlay, config }) {
   };
   document.addEventListener('pointerdown', telaCheia, true);
 
-  // Resolve quando o som estiver liberado: sozinho (permissão já dada) ou com um toque na tela preta.
+  // Resolve quando o som estiver liberado: pelo clique na tela de modos, sozinho (permissão já dada)
+  // ou com um toque na tela preta.
   function aguardarToque() {
     return new Promise(resolve => {
       let feito = false;
@@ -81,6 +82,13 @@ export function criarQuiosque({ overlay, config }) {
         overlay.setAttribute('aria-label', 'Carregando');
         resolve(ac);
       };
+      if (acGesto) {                           // o clique no botão do modo já foi o gesto
+        feito = true; ac = acGesto;
+        travarOrientacao();
+        pedirWakeLock();
+        sair();
+        return;
+      }
       // caminho sem toque: depois da resposta ao microfone, tenta ligar o som sozinho
       // (funciona quando o navegador permite, p.ex. app instalado na tela inicial)
       permissaoMic.then(async () => {
@@ -178,4 +186,11 @@ export function criarQuiosque({ overlay, config }) {
   }
 
   return { ehCelular, aguardarToque, mostrarProgresso, mostrarCarregamento, liberarTela, iniciarWatchdog, encerrar };
+}
+
+// true = celular ou tablet (pelo navegador ou pelo tipo de tela). Decide a pasta de vídeos no modo Normal.
+export function detectarCelular() {
+  return !!((navigator.userAgentData && navigator.userAgentData.mobile)
+    || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900));
 }

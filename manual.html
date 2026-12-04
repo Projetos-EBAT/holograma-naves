@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- =========================================================================
+  ARQUIVO: manual.html — manual de uso (aberto pelo botão "Manual de uso" da tela inicial)
+  Página estática, sem rede: entra no cache offline (config.js → ARQUIVOS.APP).
+  NA OFICINA: os nomes das naves vêm da tabela do README.md; se mudar lá, atualize aqui também.
+========================================================================== -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Manual de uso — Holograma Naves do Conhecimento</title>
+<link rel="icon" href="src/imagem/Favicon.ico" sizes="any">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+  :root { --ciano: #5fe3ff; --ciano-forte: #00dcff; --texto: #cfefff; --suave: rgba(170, 230, 255, .72);
+          --borda: rgba(0, 220, 255, .28); --painel: linear-gradient(160deg, rgba(0, 50, 78, .5), rgba(0, 14, 26, .85)); }
+  * { box-sizing: border-box; }
+  html { background: #000; scroll-behavior: smooth; }
+  body { margin: 0; color: var(--texto); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+         background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0, 90, 140, .25), transparent 70%), #000; min-height: 100vh; }
+  main { width: min(980px, 100%); margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 18px 60px; }
+  header { display: flex; align-items: center; gap: 18px; margin: 10px 0 26px; flex-wrap: wrap; }
+  header img { width: 72px; filter: drop-shadow(0 0 14px rgba(0, 200, 255, .55)); }
+  h1 { margin: 0; font-weight: 300; letter-spacing: .12em; text-transform: uppercase; font-size: clamp(20px, 4vw, 30px);
+        color: #eafaff; text-shadow: 0 0 16px rgba(0, 200, 255, .45); }
+  h1 small { display: block; font-size: .45em; letter-spacing: .3em; color: var(--suave); margin-top: .4em; }
+  h2 { font-weight: 500; letter-spacing: .06em; color: #f0fbff; margin: 0 0 12px; font-size: 20px;
+        display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ciano);
+               box-shadow: 0 0 10px 2px rgba(0, 220, 255, .7); }
+  h3 { margin: 18px 0 6px; font-size: 16px; color: #e6f8ff; }
+  section { background: var(--painel); border: 1px solid var(--borda); border-radius: 18px; padding: 20px 22px; margin: 18px 0;
+            box-shadow: 0 0 30px rgba(0, 170, 255, .08); }
+  p, li { color: var(--texto); }
+  a { color: var(--ciano); }
+  q { quotes: '“' '”'; color: #fff; font-weight: 600; }
+  em { color: var(--suave); font-style: normal; font-size: .92em; }
+  code { background: rgba(0, 220, 255, .1); border: 1px solid rgba(0, 220, 255, .2); border-radius: 6px; padding: 0 .35em; font-size: .9em; }
+  nav.indice { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.indice a, .voltar { display: inline-flex; align-items: center; gap: .4em; padding: .45em 1em; border-radius: 999px;
+             border: 1px solid var(--borda); background: rgba(0, 30, 48, .6); color: var(--texto); text-decoration: none; font-size: 14px; }
+  nav.indice a:hover, .voltar:hover { border-color: rgba(0, 230, 255, .8); box-shadow: 0 0 16px rgba(0, 200, 255, .3); }
+  .voltar { margin-left: auto; }
+  .modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .modo { border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px; background: rgba(0, 20, 34, .6); }
+  .modo b { color: #fff; font-size: 17px; }
+  .modo ul { margin: 8px 0 0; padding-left: 18px; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .05em; padding: .1em .6em; border-radius: 999px; margin: 6px 6px 0 0;
+         border: 1px solid rgba(0, 220, 255, .35); color: var(--ciano); }
+  .tag.nao { border-color: rgba(255, 120, 120, .45); color: #ff9c9c; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(0, 220, 255, .14); vertical-align: top; }
+  th { color: var(--ciano); font-weight: 500; }
+  .tabela { overflow-x: auto; }
+  ol.naves { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  ol.naves li { display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; padding: 8px 10px; border-radius: 10px;
+                background: rgba(0, 30, 48, .45); border: 1px solid rgba(0, 220, 255, .12); }
+  ol.naves .num { grid-row: span 2; display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 36px; height: 36px;
+                  border: 1px solid rgba(0, 220, 255, .5); color: var(--ciano); font-weight: 600; }
+  ol.naves .nome { color: #fff; font-weight: 500; }
+  ol.naves q { font-weight: 400; color: var(--texto); font-size: .92em; }
+  .aviso { border-left: 3px solid var(--ciano); padding: 6px 12px; background: rgba(0, 220, 255, .06); border-radius: 0 10px 10px 0; }
+  footer { text-align: center; color: var(--suave); font-size: 14px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/planeta-carregando.png" alt="">
+    <h1>Manual de uso<small>Holograma Naves do Conhecimento</small></h1>
+    <a class="voltar" href="./">← Voltar ao app</a>
+  </header>
+
+  <nav class="indice" aria-label="Seções">
+    <a href="#sobre">O que é</a><a href="#modos">Modos</a><a href="#comecar">Como começar</a>
+    <a href="#comandos">Comandos de voz</a><a href="#naves">As 32 naves</a><a href="#holograma">Montar o holograma</a><a href="#problemas">Problemas</a>
+  </nav>
+
+  <section id="sobre">
+    <h2>O que é</h2>
+    <p>Um aplicativo que mostra os vídeos das <b>32 Naves do Conhecimento</b> do Rio de Janeiro, controlado <b>só pela voz</b>.
+       Funciona sem internet depois de instalado, no celular ou no notebook, com ou sem a caixa de holograma
+       (a imagem refletida no acetato parece flutuar no ar).</p>
+    <p>Na tela inicial você escolhe o modo de uso. Depois disso a interface fica limpa: sem menus nem botões, só os vídeos.</p>
+  </section>
+
+  <section id="modos">
+    <h2>Os 3 modos da tela inicial</h2>
+    <div class="modos">
+      <div class="modo"><b>Holograma Notebook</b>
+        <div><span class="tag">Alta resolução</span><span class="tag">Todos os comandos</span><span class="tag">Imagem espelhada</span></div>
+        <ul><li>Para notebook/PC numa caixa ou pirâmide de holograma maior.</li>
+            <li>Usa os vídeos na resolução original (pasta <code>videos-original/</code>). Se ela não estiver disponível, usa os vídeos 720p.</li>
+            <li>Imagem espelhada e reduzida, com partículas na margem e bordas escuras, para o reflexo.</li></ul></div>
+      <div class="modo"><b>Holograma Celular</b>
+        <div><span class="tag">720p</span><span class="tag">Comandos gerais</span><span class="tag nao">Sem naves</span></div>
+        <ul><li>Modo exposição, com o celular no suporte de holograma.</li>
+            <li>Só valem <q>nave zero</q>, <q>nave mapa</q>, <q>nave planeta</q> e <q>nave sair</q>: as naves ficam desligadas.</li>
+            <li>Com menos comandos, a voz reconhece ainda mais rápido.</li></ul></div>
+      <div class="modo"><b>Navegação Normal</b>
+        <div><span class="tag">Sem holograma</span><span class="tag">Todos os comandos</span><span class="tag">Tela cheia</span></div>
+        <ul><li>Para apresentar direto na tela, sem a caixa de acetato.</li>
+            <li>Imagem sem espelho, ocupando a tela inteira, sem margem de partículas nem bordas escuras.</li>
+            <li>No computador usa os vídeos originais; no celular, os 720p (mais leves).</li></ul></div>
+    </div>
+    <div class="tabela"><table>
+      <thead><tr><th></th><th>Holograma Notebook</th><th>Holograma Celular</th><th>Navegação Normal</th></tr></thead>
+      <tbody>
+        <tr><th>Vídeos</th><td>Originais</td><td>720p</td><td>PC: originais · Celular: 720p</td></tr>
+        <tr><th>Espelho</th><td>Sim</td><td>Sim</td><td>Não</td></tr>
+        <tr><th>Tamanho na tela</th><td>Reduzido (margem escura)</td><td>Reduzido (margem escura)</td><td>Tela inteira</td></tr>
+        <tr><th>Partículas da margem e vinheta</th><td>Sim</td><td>Sim</td><td>Não</td></tr>
+        <tr><th>Transição de partículas</th><td>Sim</td><td>Sim</td><td>Sim</td></tr>
+        <tr><th>Comandos gerais</th><td>Sim</td><td>Sim</td><td>Sim</td></tr>
+        <tr><th>Comandos das 32 naves</th><td>Sim</td><td><b>Não</b></td><td>Sim</td></tr>
+      </tbody>
+    </table></div>
+    <p class="aviso">Para trocar de modo, fale <q>nave sair</q> (ou feche o app) e abra de novo: a tela dos 3 botões volta a aparecer.</p>
+  </section>
+
+  <section id="comecar">
+    <h2>Como começar</h2>
+    <h3>Instalar (uma vez, com internet)</h3>
+    <ol>
+      <li>No Chrome, abra <a href="https://projetos-ebat.github.io/holograma-naves/" target="_blank" rel="noopener">projetos-ebat.github.io/holograma-naves</a>.</li>
+      <li>Escolha um modo e permita o <b>microfone</b> quando o navegador perguntar.</li>
+      <li>Deixe a tela ligada no Wi-Fi enquanto os vídeos são guardados para o modo offline.</li>
+      <li>No menu <b>⋮ → Instalar app</b> (ou “Adicionar à tela inicial”). Depois, abra pelo ícone, mesmo sem internet.</li>
+    </ol>
+    <h3>Toda vez que abrir</h3>
+    <ol>
+      <li>Toque no botão do modo desejado.</li>
+      <li>Aparece a <b>tela de carregamento</b>: o planeta brilhando e um arco azul que se completa enquanto a voz carrega.
+          Espere ela sumir sozinha.</li>
+      <li>Fale <q>nave zero</q> para começar a viagem.</li>
+    </ol>
+    <h3>No notebook, com os vídeos originais</h3>
+    <p>Os vídeos em resolução original ficam na pasta <code>videos-original/</code> do projeto. Para usá-los sem internet,
+       rode o servidor local na pasta do projeto (<code>python servidor.py</code>) e abra <code>http://localhost:8080</code>.</p>
+  </section>
+
+  <section id="comandos">
+    <h2>Comandos de voz</h2>
+    <div class="tabela"><table>
+      <thead><tr><th>Fale</th><th>O que acontece</th></tr></thead>
+      <tbody>
+        <tr><td><q>nave zero</q></td><td>Inicia: o planeta aparece e, em seguida, o mapa com todas as naves.</td></tr>
+        <tr><td><q>nave mapa</q></td><td>Mostra o mapa. Dentro de uma nave, ela se desfaz em partículas e volta ao mapa.</td></tr>
+        <tr><td><q>nave planeta</q></td><td>Recomeça: volta ao planeta e segue para o mapa.</td></tr>
+        <tr><td><q>nave sair</q></td><td>Fecha o aplicativo.</td></tr>
+        <tr><td><q>nave <i>número</i> decola</q></td><td>Vai para a nave (de 1 a 32). Ex.: <q>nave vinte e cinco decola</q>. <em>Não vale no modo Holograma Celular.</em></td></tr>
+      </tbody>
+    </table></div>
+    <h3>Dicas para falar</h3>
+    <ul>
+      <li>Fale o número <b>por extenso</b> e termine com <b>“decola”</b>: sem ele, o comando de nave é ignorado.</li>
+      <li>Os comandos gerais não levam “decola”.</li>
+      <li>Pode falar a qualquer momento, até durante um vídeo: o app corta e segue para o novo destino.</li>
+      <li>Fique a até cerca de 1 metro do microfone. A música abaixa sozinha quando alguém fala.</li>
+      <li>Conversas que não são comandos são ignoradas.</li>
+      <li>Também valem <em>catorze</em>, <em>dezasseis</em>, <em>dezassete</em> e <em>dezanove</em>.</li>
+    </ul>
+  </section>
+
+  <section id="naves">
+    <h2>As 32 naves</h2>
+    <ol class="naves">
+        <li><span class="num">1</span><span class="nome">Campo Grande</span><q>nave um decola</q></li>
+        <li><span class="num">2</span><span class="nome">Engenhão</span><q>nave dois decola</q></li>
+        <li><span class="num">3</span><span class="nome">Irajá</span><q>nave três decola</q></li>
+        <li><span class="num">4</span><span class="nome">Madureira</span><q>nave quatro decola</q></li>
+        <li><span class="num">5</span><span class="nome">Nova Brasília</span><q>nave cinco decola</q></li>
+        <li><span class="num">6</span><span class="nome">Padre Miguel</span><q>nave seis decola</q></li>
+        <li><span class="num">7</span><span class="nome">Pavuna</span><q>nave sete decola</q></li>
+        <li><span class="num">8</span><span class="nome">Penha</span><q>nave oito decola</q></li>
+        <li><span class="num">9</span><span class="nome">Realengo</span><q>nave nove decola</q></li>
+        <li><span class="num">10</span><span class="nome">Santa Cruz</span><q>nave dez decola</q></li>
+        <li><span class="num">11</span><span class="nome">Vila Aliança</span><q>nave onze decola</q></li>
+        <li><span class="num">12</span><span class="nome">Triagem</span><q>nave doze decola</q></li>
+        <li><span class="num">13</span><span class="nome">Jardim Palmares</span><q>nave treze decola</q></li>
+        <li><span class="num">14</span><span class="nome">Paciência</span><q>nave quatorze decola</q> <em>ou “nave catorze decola”</em></li>
+        <li><span class="num">15</span><span class="nome">Sepetiba</span><q>nave quinze decola</q></li>
+        <li><span class="num">16</span><span class="nome">Beth Carvalho (Mangueira)</span><q>nave dezesseis decola</q></li>
+        <li><span class="num">17</span><span class="nome">Bonsucesso</span><q>nave dezessete decola</q></li>
+        <li><span class="num">18</span><span class="nome">Circo Crescer e Viver</span><q>nave dezoito decola</q></li>
+        <li><span class="num">19</span><span class="nome">Dendê</span><q>nave dezenove decola</q></li>
+        <li><span class="num">20</span><span class="nome">Honório Gurgel (Proença Rosa)</span><q>nave vinte decola</q></li>
+        <li><span class="num">21</span><span class="nome">Lins de Vasconcelos</span><q>nave vinte e um decola</q></li>
+        <li><span class="num">22</span><span class="nome">Maré</span><q>nave vinte e dois decola</q></li>
+        <li><span class="num">23</span><span class="nome">Pedra de Guaratiba</span><q>nave vinte e três decola</q></li>
+        <li><span class="num">24</span><span class="nome">Prazeres</span><q>nave vinte e quatro decola</q></li>
+        <li><span class="num">25</span><span class="nome">Rio das Pedras</span><q>nave vinte e cinco decola</q></li>
+        <li><span class="num">26</span><span class="nome">Rocinha (Estrada da Gávea)</span><q>nave vinte e seis decola</q></li>
+        <li><span class="num">27</span><span class="nome">Rocinha (Fala Roça)</span><q>nave vinte e sete decola</q></li>
+        <li><span class="num">28</span><span class="nome">São Cristóvão</span><q>nave vinte e oito decola</q></li>
+        <li><span class="num">29</span><span class="nome">Sepetiba</span><q>nave vinte e nove decola</q></li>
+        <li><span class="num">30</span><span class="nome">Tijuca</span><q>nave trinta decola</q></li>
+        <li><span class="num">31</span><span class="nome">UERJ</span><q>nave trinta e um decola</q></li>
+        <li><span class="num">32</span><span class="nome">Vidigal</span><q>nave trinta e dois decola</q></li>
+    </ol>
+  </section>
+
+  <section id="holograma">
+    <h2>Montar o holograma</h2>
+    <ul>
+      <li>O celular (ou notebook) fica com a tela virada para o acetato inclinado a 45°. O preto da imagem fica transparente no reflexo.</li>
+      <li>O <b>topo da imagem</b> fica virado para o fundo da caixa, longe de quem assiste.</li>
+      <li>Nos modos de holograma a imagem já sai espelhada. Se aparecer de cabeça para baixo, troque
+          <code>HOLOGRAMA.ESPELHAR</code> para <code>'vertical'</code> no <code>config.js</code>.</li>
+      <li>Ambiente com pouca luz e brilho da tela no máximo deixam o holograma mais nítido.</li>
+    </ul>
+  </section>
+
+  <section id="problemas">
+    <h2>Se algo não funcionar</h2>
+    <ul>
+      <li><b>Comando não entendido:</b> espere a transição acabar e repita, um pouco mais devagar.</li>
+      <li><b>Microfone bloqueado:</b> toque no cadeado ao lado do endereço → Permissões → Microfone → Permitir.</li>
+      <li><b>Nave não abre no celular:</b> confira se não está no modo Holograma Celular (ele não tem naves).</li>
+      <li><b>Tela preta depois do “nave sair”:</b> toque nela para abrir o app de novo.</li>
+      <li><b>Testar sem falar (no PC):</b> F12 → Console → <code>goto('nave cinco decola')</code>; <code>modo()</code> mostra o modo em uso.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a class="voltar" style="margin:0 auto 14px" href="./">← Voltar ao app</a><br>
+    Código aberto no <a href="https://github.com/Projetos-EBAT/holograma-naves" target="_blank" rel="noopener">GitHub</a>.
+  </footer>
+</main>
+</body>
+</html>

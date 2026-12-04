@@ -32,6 +32,7 @@
  *   VOLTA_PLANETA = [iniciar-v, fade, iniciar, fade, mapa]: o "nave planeta" volta ao planeta e,
  *   como no "nave zero", segue sozinho para o mapa. (Ele substituiu o antigo "nave noventa e nove".)
  *   Pedir o lugar onde já está não faz nada.
+ *   Modo Holograma Celular (opcoes.permitirNaves = false): destinos 'nave-NN' são ignorados (plano vazio).
  *   Comando dito durante um vídeo: veja planoInterrompido() (corta o vídeo e segue para o novo destino).
  *
  * NA OFICINA
@@ -44,11 +45,11 @@ export const ESTADO_INICIAL = 'repouso';
 // Expressão regular que reconhece nomes de nave: 'nave-' seguido de 2 dígitos (ex.: nave-07).
 const RE_NAVE = /^nave-(\d{2})$/;
 
-/** true se `d` é um destino (comando) válido */
-export function destinoValido(d, totalNaves) {
+/** true se `d` é um destino (comando) válido. permitirNaves = false (modo Holograma Celular) recusa as naves. */
+export function destinoValido(d, totalNaves, permitirNaves = true) {
   if (d === 'iniciar' || d === 'reiniciar' || d === 'mapa') return true;
   const m = RE_NAVE.exec(d);
-  if (!m) return false;
+  if (!m || !permitirNaves) return false;
   const n = Number(m[1]);
   return n >= 1 && n <= totalNaves;
 }
@@ -76,11 +77,11 @@ const VOLTA_PLANETA = [clip('iniciar-v'), F, clip('iniciar'), F, clip('mapa')];
 /**
  * @param {string} atual
  * @param {string} destino
- * @param {{ totalNaves?: number, particulas?: boolean, particulasNoInicio?: boolean }} [opcoes]
+ * @param {{ totalNaves?: number, particulas?: boolean, particulasNoInicio?: boolean, permitirNaves?: boolean }} [opcoes]
  */
 export function plano(atual, destino, opcoes = {}) {
-  const { totalNaves = 32, particulas = true } = opcoes;
-  if (!destinoValido(destino, totalNaves)) return [];
+  const { totalNaves = 32, particulas = true, permitirNaves = true } = opcoes;
+  if (!destinoValido(destino, totalNaves, permitirNaves)) return [];
   // Se as partículas estiverem desligadas, tira os passos de partícula do plano.
   const comP = passos => (particulas ? passos : passos.filter(p => p.tipo !== 'particulas'));
   const ehNave = RE_NAVE.test(destino);
@@ -133,8 +134,8 @@ export function plano(atual, destino, opcoes = {}) {
  */
 export const CEDO_MS = 1000;
 export function planoInterrompido(clipNaTela, destino, opcoes = {}, tocouMs = Infinity) {
-  const { totalNaves = 32, particulas = true } = opcoes;
-  if (!destinoValido(destino, totalNaves) || !clipNaTela) return null;
+  const { totalNaves = 32, particulas = true, permitirNaves = true } = opcoes;
+  if (!destinoValido(destino, totalNaves, permitirNaves) || !clipNaTela) return null;
   const comP = passos => (particulas ? passos : passos.filter(p => p.tipo !== 'particulas'));
   const corta = passos => (passos.length ? { cortar: true, passos } : null);
   const depois = passos => (passos.length ? { cortar: false, passos } : null);

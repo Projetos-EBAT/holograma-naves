@@ -15,6 +15,8 @@
  *   - fetch: entrega cada arquivo; vídeos são entregues em pedaços ("Range", resposta 206),
  *     que é como o <video> pede o arquivo.
  *   - Em localhost (testando no computador) o app vem primeiro da rede, para ver as mudanças na hora.
+ *   - videos-original/ (notebook/PC): cache próprio (VIDEOS_ORIGINAL), guardado sob demanda, com o mesmo
+ *     Range 206. A página só pede esses vídeos no notebook/PC; o celular nunca os baixa.
  *
  * NA OFICINA: mudou qualquer arquivo do app? Aumente CACHE_VERSOES.APP no config.js e recarregue.
  * ========================================================================== */
@@ -22,7 +24,7 @@
 importScripts('config.js');
 const C = self.CONFIG;
 const V = C.CACHE_VERSOES;
-const NOSSOS = [V.APP, V.MODELOS, V.VIDEOS];
+const NOSSOS = [V.APP, V.MODELOS, V.VIDEOS, V.VIDEOS_ORIGINAL];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 
 // INSTALAÇÃO: guarda o app inteiro e os modelos (um por vez, só o que falta).
@@ -72,6 +74,13 @@ function relativo(url) {
   return new URL(url).pathname.slice(new URL(self.registration.scope).pathname.length);
 }
 const ehApp = url => { const r = relativo(url); return r === '' || C.ARQUIVOS.APP.includes(r); };
+// Vídeo do app? Devolve o cache onde ele fica (original ou 720p); null se não for vídeo.
+function cacheDoVideo(url) {
+  const r = relativo(url);
+  if (r.startsWith(C.PASTA_VIDEOS_ORIGINAL)) return V.VIDEOS_ORIGINAL;
+  if (r.startsWith(C.PASTA_VIDEOS)) return V.VIDEOS;
+  return null;
+}
 
 // Decide de onde vem cada arquivo: cache, rede ou download inteiro do vídeo para o cache.
 async function servir(req) {
@@ -93,7 +102,7 @@ async function servir(req) {
   // vídeo pedido por partes (Range) e ainda fora do cache: baixa inteiro, guarda e serve a parte.
   // Assim TODAS as partes de um mesmo vídeo vêm do service worker. Misturar partes da rede com
   // partes geradas aqui faz o Chrome abortar o vídeo ("data source error") no 1º uso.
-  if (req.headers.get('range') && relativo(req.url).startsWith(C.PASTA_VIDEOS)) {
+  if (req.headers.get('range') && cacheDoVideo(req.url)) {
     try { return fatiar(req, await baixarVideo(req.url)); }
     catch (_) { return new Response('offline', { status: 503 }); }
   }
@@ -115,7 +124,7 @@ function baixarVideo(url) {
   const limpo = url.split('?')[0];
   if (!baixando.has(limpo)) {
     baixando.set(limpo, (async () => {
-      const cache = await caches.open(V.VIDEOS);
+      const cache = await caches.open(cacheDoVideo(limpo) || V.VIDEOS);
       const ja = await cache.match(limpo);
       if (ja) return ja;                                   // já está no cache: nunca regrava
       const r = await fetch(limpo, { cache: 'no-store' });

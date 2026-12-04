@@ -28,7 +28,27 @@
     /* ---- Conteúdo ---- */
     // Quantas naves o app conhece. O comando "nave N" só funciona de 1 até este número.
     TOTAL_NAVES: 32,                       // 33 quando chegarem nave-33.mp4 e nave-33-v.mp4
-    PASTA_VIDEOS: 'videos/',
+    PASTA_VIDEOS: 'videos/',               // vídeos reduzidos (720p): celular e tablet
+    PASTA_VIDEOS_ORIGINAL: 'videos-original/', // resolução original: notebook/PC (modo Holograma Notebook e Normal no PC).
+                                           // Se a pasta não existir no servidor (ex.: GitHub Pages), o app usa PASTA_VIDEOS.
+    BAIXAR_ORIGINAL_OFFLINE: true,         // no notebook/PC, guarda os vídeos originais para o offline em segundo plano
+                                           // (nunca no celular: são ≈ 700 MB)
+
+    /* ---- Modos de uso (tela inicial com 3 botões) ---- */
+    // Cada modo diz de onde vêm os vídeos, se a imagem é preparada para o holograma e se as naves valem.
+    //   pastaVideos: 'celular' (PASTA_VIDEOS) | 'original' (PASTA_VIDEOS_ORIGINAL) | 'auto' (PC = original, celular = 720p)
+    //   espelhar / girar / escala / bordaSuave: null = usa o valor de HOLOGRAMA; outro valor substitui
+    //   usarMargem / usarVinheta: partículas da margem e bordas escuras (efeitos do holograma)
+    //   permitirNaves: false = só os comandos gerais (nave zero, nave mapa, nave planeta, nave sair)
+    //   travarOrientacao: trava a tela deitada (QUIOSQUE.ORIENTACAO)
+    MODOS: {
+      'holograma-notebook': { pastaVideos: 'original', espelhar: null, girar: null, escala: null, bordaSuave: null,
+                              usarMargem: true, usarVinheta: true, permitirNaves: true, travarOrientacao: true },
+      'holograma-celular':  { pastaVideos: 'celular', espelhar: null, girar: null, escala: null, bordaSuave: null,
+                              usarMargem: true, usarVinheta: true, permitirNaves: false, travarOrientacao: true },
+      'normal':             { pastaVideos: 'auto', espelhar: 'nenhum', girar: 0, escala: 1, bordaSuave: 0,
+                              usarMargem: false, usarVinheta: false, permitirNaves: true, travarOrientacao: false },
+    },
     // Vídeos que não são de nave: abertura (planeta → mapa), volta (mapa → planeta) e o próprio mapa.
     VIDEOS_FIXOS: ['iniciar', 'iniciar-v', 'mapa'],
 
@@ -129,9 +149,10 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v27',
+      APP: 'naves-app-v28',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
+      VIDEOS_ORIGINAL: 'naves-videos-original-v1', // vídeos em resolução original (só notebook/PC, guardados sob demanda)
     },
     // Modo quiosque: o app fica ligado sozinho numa exposição.
     QUIOSQUE: {
@@ -146,9 +167,9 @@
   // Criou um arquivo novo em src/? Coloque o caminho dele em APP, senão ele não funciona offline.
   CONFIG.ARQUIVOS = {
     APP: [
-      './', 'index.html', 'manifest.webmanifest', 'config.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+      './', 'index.html', 'manual.html', 'manifest.webmanifest', 'config.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
       'icons/apple-touch-icon.png', 'icons/planeta-carregando.png', 'src/imagem/Favicon.ico',
-      'src/main.js', 'src/qa.js', 'src/comum/intencoes.js',
+      'src/main.js', 'src/qa.js', 'src/comum/intencoes.js', 'src/comum/modos.js', 'src/pwa/selecao.js',
       'src/estado/maquina.js', 'src/estado/navegador.js', 'src/video/player.js',
       'src/visual/particulas.js', 'src/visual/shaders.js',
       'src/voz/voz.js', 'src/voz/normalizador.js', 'src/voz/captura.worklet.js',
@@ -175,6 +196,7 @@
   // "Congela" o objeto: nenhum outro arquivo consegue alterar a configuração por engano enquanto o app roda.
   Object.freeze(CONFIG.VIDEO.PULAR_INICIO); Object.freeze(CONFIG.VIDEO); Object.freeze(CONFIG.VOZ.VAD); Object.freeze(CONFIG.VOZ.ORT); Object.freeze(CONFIG.VOZ); Object.freeze(CONFIG.PARTICULAS);
   Object.freeze(CONFIG.HOLOGRAMA.MARGEM); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.SEM_VINHETA); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.NAVES); Object.freeze(CONFIG.HOLOGRAMA.VINHETA); Object.freeze(CONFIG.HOLOGRAMA); Object.freeze(CONFIG.TRILHA);
+  for (const m of Object.values(CONFIG.MODOS)) Object.freeze(m); Object.freeze(CONFIG.MODOS);
   Object.freeze(CONFIG.CACHE_VERSOES); Object.freeze(CONFIG.QUIOSQUE);
   Object.freeze(CONFIG);
 

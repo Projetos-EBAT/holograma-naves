@@ -5,7 +5,7 @@ PWA mobile-first, 100% offline, para quiosque Android com projeção holográfic
 Responda e documente em **português do Brasil**.
 
 ## Regras invioláveis
-1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`.
+1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`. Exceções pedidas pela usuária (2026-12-04): a tela inicial de escolha do modo (`#modos`, 3 botões + Manual + GitHub) e a página `manual.html`.
 2. **Zero rede em runtime**: nada de CDN, fontes externas ou APIs. Todo asset fica em `lib/`, `model/`, `videos/` e entra no cache do `sw.js`.
 3. Nunca editar `videos/*.mp4`, `model/*` ou `lib/vosk.js` sem autorização da usuária (em 2026-12-01 ela autorizou converter os vídeos para 720p; ao trocar vídeos, aumentar `CACHE_VERSOES.VIDEOS`). Arquivos sem uso saem do repositório (o histórico fica no git).
 4. Contratos entre módulos (seção 2.4 de `01_ENTREGA_OPUS_ARQUITETURA.md`) só mudam com o `arquiteto-revisor`.
@@ -23,8 +23,12 @@ Responda e documente em **português do Brasil**.
 | `src/video/player.js` | 2 camadas de vídeo, timeouts |
 | `src/visual/` | Partículas em espiral (Three.js `Points` + shaders) |
 | `src/voz/` | AudioWorklet, Vosk, Silero VAD (abaixa a trilha), normalizador |
+| `src/comum/modos.js` | Os 3 modos (`holograma-notebook`, `holograma-celular`, `normal`): `resolverModo()`, `configDoModo()`; valores em `config.js → MODOS` |
+| `src/pwa/selecao.js` | Tela de escolha do modo; o clique é o gesto que libera som/tela cheia; modo em `sessionStorage` (recarga mantém, "nave sair" apaga) |
+| `manual.html` | Manual de uso (modos, comandos, naves), no cache offline |
 | `src/pwa/quiosque.js` | Overlay de toque e tela de carregamento (planeta) até a voz ficar pronta, fullscreen, Wake Lock, `storage.persist()`, watchdog, `encerrar()` ("nave sair") |
 | `videos/` | `iniciar`, `iniciar-v`, `mapa`, `nave-NN`, `nave-NN-v` (720p H.264 sem áudio, GOP 1 s, faststart; ~240 MB) |
+| `videos-original/` | Mesmos nomes em 1080p (~700 MB), só no notebook/PC (modos Holograma Notebook e Normal no PC). **Fora do git** (`.gitignore`): com ela o site do GitHub Pages passaria de 1 GB. Sem a pasta no servidor, o app usa `videos/` |
 | `src/qa.js` | Ajudantes de teste no console |
 | `lib/three`, `lib/ort` | Three.js r187 e ONNX Runtime Web WASM (asyncify, para o VAD) — locais |
 | `model/` | Vosk `.tar.gz`, `silero_vad_v5.onnx` |

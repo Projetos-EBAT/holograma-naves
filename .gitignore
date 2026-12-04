@@ -7,3 +7,5 @@ node_modules/
 __pycache__/
 *.log
 _arquivo/
+# vídeos em resolução original (~700 MB): só no notebook, fora do GitHub Pages (limite de 1 GB)
+videos-original/

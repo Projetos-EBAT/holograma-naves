@@ -9,7 +9,9 @@ Passo a passo de publicação: `README.md`.
 ```
 python servidor.py
 ```
-Abra `http://localhost:8080` no Chrome, toque no anel azul, permita o microfone e fale.
+Abra `http://localhost:8080` no Chrome, escolha um dos 3 modos, permita o microfone e fale.
+No console, `modo()` mostra o modo em uso. Para voltar à tela dos botões: `sessionStorage.clear(); location.reload()`.
+Os modos Holograma Notebook e Normal (no PC) usam `videos-original/` se a pasta existir na raiz (ela não está no git).
 (Use o `servidor.py`, não o `python -m http.server`: no Windows ele às vezes serve `.js` com o tipo errado e o app não carrega.)
 
 ## 2. No celular Android (mesma rede Wi-Fi do PC)

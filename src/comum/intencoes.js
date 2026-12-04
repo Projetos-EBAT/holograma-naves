@@ -46,14 +46,16 @@ const pad = n => String(n).padStart(2, '0');
 
 /** Map<fraseCanônica, destino> — destino: 'iniciar' | 'reiniciar' | 'mapa' | 'nave-NN' | 'sair' */
 // Monta o dicionário frase → destino. Um Map é como uma tabela de duas colunas.
-export function criarIntencoes(totalNaves = 32) {
+// permitirNaves: false (modo Holograma Celular) = só os comandos gerais; as naves não entram no Map
+// nem na gramática do Vosk (que fica menor e reconhece os comandos gerais mais rápido).
+export function criarIntencoes(totalNaves = 32, { permitirNaves = true } = {}) {
   const m = new Map();
   m.set('nave mapa', 'mapa');            // só com "nave" na frente ("mapa" sozinho deixou de ser comando)
   m.set('nave zero', 'iniciar');         // inicia o holograma (iniciar.mp4)
   m.set('nave planeta', 'reiniciar');    // recomeça: iniciar-v.mp4 → iniciar.mp4 → mapa.mp4 (substituiu o "nave noventa e nove", que se confundia com "nave nove")
   m.set('nave sair', 'sair');           // fecha o aplicativo (main.js → encerrar)
   // naves: "nave" + número por extenso + "decola" (a palavra que fecha o comando)
-  for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)} ${DECOLA}`, `nave-${pad(n)}`);
+  if (permitirNaves) for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)} ${DECOLA}`, `nave-${pad(n)}`);
   return m;
 }
 
