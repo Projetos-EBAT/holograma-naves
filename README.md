@@ -51,7 +51,7 @@ A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limi
 **Como falar**
 - Para ir a uma nave, fale **"nave"**, o **número por extenso** e **"decola"**, num tom normal, perto do celular. Exemplo: *"nave vinte e cinco decola"*.
 - O **"decola"** fecha o comando: o app só vai para a nave depois de ouvir a frase inteira. Assim "nave vinte e cinco" nunca vira "nave cinco" no meio da fala. Sem o "decola", o comando de nave é ignorado.
-- Os comandos gerais (**"nave zero"**, **"nave mapa"**, **"nave planeta"**, **"nave sair"**) não levam "decola".
+- Os comandos gerais (**"nave mapa"**, **"nave planeta"**, **"nave sair"**) não levam "decola".
 - Pode falar **a qualquer momento**, inclusive durante um vídeo, um voo de volta ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. (Só o "nave planeta" dito no meio do voo de volta de uma nave espera esse voo terminar.)
 - Os voos de volta (`nave-NN-v.mp4` e `iniciar-v.mp4`) tocam 60% mais rápido, porque são só o caminho até o próximo lugar (`VIDEO.VELOCIDADE_RETORNO`).
 - Repetir o mesmo comando enquanto o app já está indo para lá não reinicia nada.
@@ -64,10 +64,9 @@ A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limi
 
 | Fale | O que acontece |
 |---|---|
-| "nave zero" | **Inicia**: toca a abertura com o planeta (`iniciar.mp4`) e, com um fade, entra no mapa (`mapa.mp4`), onde fica parado esperando o próximo comando |
-| "nave mapa" | Mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
+| "nave mapa" | Na tela inicial, **inicia**: toca a abertura com o planeta (`iniciar.mp4`) e, com um fade, entra no mapa, onde fica esperando. Depois, mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
 | "nave sair" | **Fecha o aplicativo**: desliga microfone, música e vídeos e fecha a janela. Se o navegador não deixar fechar (por exemplo, aberto numa aba comum do Chrome em vez do ícone instalado), a tela fica preta; um toque nela abre o app de novo, do começo |
-| "nave planeta" | **Recomeça a viagem**. No mapa: vai direto (sem partículas) para `iniciar-v.mp4`, com um fade para o planeta (`iniciar.mp4`) e, como no "nave zero", outro fade para o mapa, onde fica esperando. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue para `iniciar-v.mp4`, o planeta e o mapa. (Substituiu o antigo "nave noventa e nove", que se confundia com "nave nove".) |
+| "nave planeta" | **Recomeça a viagem**. No mapa: vai direto (sem partículas) para `iniciar-v.mp4`, com um fade para o planeta (`iniciar.mp4`) e, como no início, outro fade para o mapa, onde fica esperando. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue para `iniciar-v.mp4`, o planeta e o mapa. (Substituiu o antigo "nave noventa e nove", que se confundia com "nave nove".) |
 
 **Naves**, sempre com "decola" no fim (do mapa, as bordas do mapa esmaecem até surgir o retângulo da nave, sem partículas. As partículas só aparecem ao **sair** de uma nave: se já estiver numa nave e chamar outra, a atual explode em partículas, o retorno dela se forma com essas mesmas partículas e a nova nave entra em seguida)
 
@@ -109,11 +108,10 @@ A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limi
 Também são aceitas as variações de pronúncia *dezasseis*, *dezassete* e *dezanove*.
 
 **Fluxo típico**
-1. *"nave zero"*: o planeta aparece.
-2. *"nave mapa"*: o mapa com todas as naves.
-3. *"nave doze decola"*: vai para a Nave 12. Depois *"nave trinta decola"* troca direto para a Nave 30.
-4. *"nave planeta"*: volta ao planeta e recomeça no mapa.
-5. *"nave sair"*: fecha o aplicativo.
+1. *"nave mapa"*: o planeta aparece e segue para o mapa com todas as naves.
+2. *"nave doze decola"*: vai para a Nave 12. Depois *"nave trinta decola"* troca direto para a Nave 30.
+3. *"nave planeta"*: volta ao planeta e recomeça no mapa.
+4. *"nave sair"*: fecha o aplicativo (no computador, se a aba não fechar, volta para a tela dos 3 modos).
 
 **Se um comando não funcionar**
 - Espere a transição acabar e repita, falando um pouco mais devagar.

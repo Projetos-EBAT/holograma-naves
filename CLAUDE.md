@@ -42,13 +42,13 @@ Responda e documente em **português do Brasil**.
 ## Regra de navegação (resumo)
 Estados: `repouso` (1º quadro de iniciar.mp4), `iniciar` (planeta), `mapa`, `nave-NN`. Partículas só ao SAIR de uma nave:
 nave → outra nave = partículas → `nave-NN-v` (se forma com as partículas) → nova nave; nave → mapa = partículas → `nave-NN-v` → fade → `mapa`.
-Mapa/planeta → nave = bordas do mapa esmaecem (passo `bordas`, `VIDEO.BORDAS_MS`). "nave zero" = `iniciar` → fade → `mapa` (para no mapa).
+Mapa/planeta → nave = bordas do mapa esmaecem (passo `bordas`, `VIDEO.BORDAS_MS`). "nave mapa" na tela inicial = `iniciar` → fade → `mapa` (para no mapa).
 "nave planeta": [partículas → `nave-NN-v`] → `iniciar-v.mp4` → fade → `iniciar.mp4` → fade → `mapa` (para no mapa). `iniciar.mp4` começa aos 2 s (`VIDEO.PULAR_INICIO`: o começo é o planeta parado). Naves, mapa e 99 funcionam de qualquer tela (desde o planeta). Comando dito durante uma sequência (`busy`) corta o vídeo em andamento e segue para o novo destino (`planoInterrompido()` em `maquina.js`); repetir o destino em curso é ignorado. Voos de volta (`-v`) tocam a `VIDEO.VELOCIDADE_RETORNO`.
 Regras completas: cabeçalho de `src/estado/maquina.js`.
 
 ## Comandos de voz
-"nave zero" → inicia (iniciar.mp4); "nave planeta" → recomeça (planeta → mapa); "nave mapa" → mapa ("mapa" sozinho e "nave noventa e nove" foram retirados a pedido da usuária);
-"nave um decola" … "nave trinta e dois decola" → naves (o "decola" fecha o comando: sem ele, nave não vale; pedido da usuária para "vinte e cinco" não disparar "cinco"); comandos gerais sem "decola". "nave sair" → fecha o app (`encerrar()` em `main.js`). `[unk]` no meio de um comando é recusado pelo normalizador. Comandos parecidos no fim (`frasesComParecido()`, hoje lista vazia) só valeriam pelo final; o fim da fala detectado pelo VAD força o final (`VOZ.FECHAR_NO_SILENCIO`). Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
+"nave mapa" → inicia na tela inicial (iniciar.mp4 → mapa) e vai ao mapa de qualquer tela ("nave zero" retirado a pedido da usuária em 2026-12-04); "nave planeta" → recomeça (planeta → mapa); ("mapa" sozinho e "nave noventa e nove" foram retirados a pedido da usuária);
+"nave um decola" … "nave trinta e dois decola" → naves (o "decola" fecha o comando: sem ele, nave não vale; pedido da usuária para "vinte e cinco" não disparar "cinco"); comandos gerais sem "decola". "nave sair" → fecha o app (`encerrar()` em `main.js`; no computador, se a aba não fechar, volta à tela dos modos; no celular, tela preta). Holograma Notebook escolhido num celular mostra aviso com botão para o Holograma Celular. `[unk]` no meio de um comando é recusado pelo normalizador. Comandos parecidos no fim (`frasesComParecido()`, hoje lista vazia) só valeriam pelo final; o fim da fala detectado pelo VAD força o final (`VOZ.FECHAR_NO_SILENCIO`). Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
 `dezessete/dezassete`, `dezenove/dezanove`. Todas as palavras existem no vocabulário do `vosk-model-small-pt-0.3`.
 
 ## Holograma
@@ -71,7 +71,7 @@ A sessão principal reencaminha; agentes não chamam outros agentes.
 
 ## Como testar
 - Servidor local: `python servidor.py` na raiz → `http://localhost:8080` (não use `python -m http.server` no Windows: MIME de `.js`).
-- Console: `goto('nave dois decola')`, `goto('nave mapa')`, `goto('nave zero')`, `simularFrase`, `saude()`, `relatorioCache()`, `particulas(false)`, `rotaCompleta()`.
+- Console: `goto('nave dois decola')`, `goto('nave mapa')`, `simularFrase`, `saude()`, `relatorioCache()`, `particulas(false)`, `rotaCompleta()`.
 - Testes puros: `node --test`.
 - Tablet: `adb reverse tcp:8080 tcp:8080`, abrir no Chrome Android, depurar em `chrome://inspect`.
 - Offline: DevTools → Application → Service Workers → Offline; recarregar e navegar por todas as rotas.

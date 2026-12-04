@@ -169,8 +169,8 @@ export function criarQuiosque({ overlay, config, acGesto = null }) {
   }
 
   // "nave sair": para o vigia, solta a tela e tenta fechar a janela. O navegador só deixa um script
-  // fechar a janela em alguns casos (ex.: app instalado aberto pelo ícone). Se não fechar, mostra a
-  // tela preta #fim; um toque nela recarrega o app (que volta para a tela inicial).
+  // fechar a janela em alguns casos (ex.: app instalado aberto pelo ícone). Se não fechar: no computador,
+  // volta para a tela dos 3 modos; no celular, mostra a tela preta #fim (um toque nela reabre o app).
   async function encerrar(fim) {
     if (vigia) { clearInterval(vigia); vigia = null; }
     try { wake && (await wake.release()); } catch (_) {}
@@ -178,7 +178,11 @@ export function criarQuiosque({ overlay, config, acGesto = null }) {
     try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
     try { ac && ac.state !== 'closed' && (await ac.suspend()); } catch (_) {}
     try { window.close(); } catch (_) {}
-    setTimeout(() => {                         // continua aberto: tela preta de encerrado
+    setTimeout(() => {                         // continua aberto (o navegador não deixou fechar a aba)
+      // computador: numa aba comum o Chrome não deixa o script fechar a janela, e a tela preta parecia
+      // que o comando não tinha funcionado. Volta para a tela inicial dos 3 modos (o modo já foi esquecido).
+      if (!ehCelular) { location.reload(); return; }
+      // celular: tela preta de encerrado (na caixa do holograma, preto = nada aparece)
       if (!fim) return;
       fim.classList.add('on');
       fim.addEventListener('pointerdown', () => location.reload(), { once: true });

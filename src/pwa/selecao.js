@@ -12,11 +12,19 @@
  *   mesmo modo, sem a tela de botões (e, se precisar, pede um toque na tela do anel). Ao fechar e abrir o
  *   app de novo (ou com "nave sair"), a tela dos 3 botões volta a aparecer.
  *
+ * NO CELULAR
+ *   Holograma Notebook não roda no celular (vídeos pesados demais): o clique nele mostra um aviso com o
+ *   botão "Usar a versão Holograma Celular" (que já inicia esse modo) e o botão "Voltar".
+ *
  * USO
  *   escolherModo({ tela, config }) → Promise<{ chave, ac | null }>
  *   esquecerModo()                 → apaga a escolha (usado no "nave sair")
  * ========================================================================== */
 import { CHAVE_SESSAO } from '../comum/modos.js';
+import { detectarCelular } from './quiosque.js';
+
+// Modos que não podem ser usados no celular: mostram o aviso (#modos .aviso) com o botão da versão celular.
+const SO_COMPUTADOR = ['holograma-notebook'];
 
 const lerSessao = () => { try { return sessionStorage.getItem(CHAVE_SESSAO); } catch (_) { return null; } };
 const gravarSessao = v => { try { sessionStorage.setItem(CHAVE_SESSAO, v); } catch (_) {} };
@@ -34,11 +42,19 @@ export function escolherModo({ tela, config }) {
 
   return new Promise(resolve => {
     let feito = false;
+    const aviso = tela.querySelector('.aviso');
     const aoEscolher = ev => {
+      if (feito) return;
+      if (ev.target.closest('[data-voltar]')) { aviso && aviso.classList.remove('on'); return; }
       const bt = ev.target.closest('[data-modo]');
-      if (!bt || feito) return;
+      if (!bt) return;
       const chave = bt.dataset.modo;
       if (!config.MODOS[chave]) return;
+      if (aviso && SO_COMPUTADOR.includes(chave) && detectarCelular()) {   // celular: avisa e oferece a versão celular
+        aviso.classList.add('on');
+        const b = aviso.querySelector('[data-modo]'); if (b) try { b.focus({ preventScroll: true }); } catch (_) {}
+        return;
+      }
       feito = true;
       ev.preventDefault();
       // --- tudo que exige gesto do usuário acontece aqui, de forma síncrona ---

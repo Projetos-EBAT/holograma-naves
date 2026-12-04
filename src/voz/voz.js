@@ -120,10 +120,10 @@ export function criarVoz({ config, gramatica, normalizar, log = console }) {
     // só vale se o detector de fala (VAD) ouviu alguém agora ou há pouco (no celular ele chega atrasado);
     // sem VAD funcionando (falhou ou ainda carregando), a parcial vale sozinha.
     // EXCEÇÕES, que valem mesmo sem o VAD: comandos de nave (terminam em "decola": frase longa e
-    // específica demais para sair de música ou barulho) e "nave zero" (só faz algo na tela inicial,
-    // e é o primeiro comando: não pode depender do VAD, que pode chegar atrasado logo no começo)
+    // específica demais para sair de música ou barulho) e "nave mapa" (é o primeiro comando, que inicia o
+    // holograma: não pode depender do VAD, que pode chegar atrasado logo no começo)
     const janela = V.PARCIAL_JANELA_MS || 3000;
-    const dispensaVad = txt.endsWith(' decola') || txt === 'nave zero';
+    const dispensaVad = txt.endsWith(' decola') || txt === 'nave mapa';
     if (est.vad === 'ok' && !dispensaVad && !(falando || agora - fimFalaEm < janela)) return;      // ninguém falando: ignora
     if (txt.includes('[unk]') || !frasesGramatica.includes(txt) || podeCrescer(txt) || soPeloFinal.has(txt)) return;
     const frase = normalizar(txt);

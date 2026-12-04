@@ -39,7 +39,7 @@
     //   pastaVideos: 'celular' (PASTA_VIDEOS) | 'original' (PASTA_VIDEOS_ORIGINAL) | 'auto' (PC = original, celular = 720p)
     //   espelhar / girar / escala / bordaSuave: null = usa o valor de HOLOGRAMA; outro valor substitui
     //   usarMargem / usarVinheta: partículas da margem e bordas escuras (efeitos do holograma)
-    //   permitirNaves: false = só os comandos gerais (nave zero, nave mapa, nave planeta, nave sair)
+    //   permitirNaves: false = só os comandos gerais (nave mapa, nave planeta, nave sair)
     //   travarOrientacao: trava a tela deitada (QUIOSQUE.ORIENTACAO)
     MODOS: {
       'holograma-notebook': { pastaVideos: 'original', espelhar: null, girar: null, escala: null, bordaSuave: null,
@@ -59,7 +59,7 @@
       FADE_MS: 700,                        // fade out + fade in (ex.: entre iniciar-v e iniciar, ou ao entrar no mapa) (era 1500)
       VELOCIDADE_RETORNO: 1.6,             // voos de volta (nave-XX-v e iniciar-v) tocam mais rápido: 1 = normal, 1.6 = 60% mais rápido
       PULAR_INICIO: { iniciar: 2 },        // segundos pulados no começo do vídeo: os 2 primeiros de iniciar.mp4 são o planeta
-                                           // parado, e depois do "nave zero" parecia que nada acontecia (a tela de espera já mostra este ponto)
+                                           // parado, e depois do 1º comando parecia que nada acontecia (a tela de espera já mostra este ponto)
       TIMEOUT_CARREGAR_MS: 8000,           // espera máxima por canplaythrough (corrige travamento de busy)
       MARGEM_DURACAO_MS: 4000,             // timeout de 'ended' = duração do clipe + esta margem
       BUSY_MAX_MS: 60000,                  // watchdog: busy acima disso força estado seguro
@@ -142,14 +142,14 @@
       VOLUME_DURANTE_FALA: 0.03,           // abaixa enquanto alguém fala, para não atrapalhar o Vosk
       ABAIXAR_MS: 120,
       VOLTAR_MS: 900,
-      APOS_PRIMEIRO_COMANDO: true,         // a música começa no "nave zero", não na tela inicial: o 1º comando é ouvido sem música por cima
+      APOS_PRIMEIRO_COMANDO: true,         // a música começa no 1º comando ("nave mapa"), não na tela inicial: o 1º comando é ouvido sem música por cima
     },
 
     /* ---- PWA / quiosque ---- */
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v28',
+      APP: 'naves-app-v29',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
       VIDEOS_ORIGINAL: 'naves-videos-original-v1', // vídeos em resolução original (só notebook/PC, guardados sob demanda)

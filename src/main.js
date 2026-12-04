@@ -17,7 +17,7 @@
  *   3. boot(): registra o service worker (modo offline) e mostra o 1º quadro de iniciar.mp4.
  *   4. Depois do toque/liberação de áudio: mostra a tela de carregamento (planeta), liga o
  *      reconhecimento de voz e só tira a tela quando a voz está pronta. A trilha sonora começa
- *      no primeiro comando ("nave zero"), para o microfone ouvir esse comando sem música por cima.
+ *      no primeiro comando ("nave mapa"), para o microfone ouvir esse comando sem música por cima.
  *   5. "nave sair": desliga voz, música e vídeos e fecha o app (encerrar()).
  *
  * NA OFICINA
@@ -244,7 +244,7 @@ somLiberado.then(async ac => {
   try { await voz.iniciar({ ...opcoesVoz, aoProgresso: f => quiosque.mostrarCarregamento(f) }); }
   catch (e) { console.error('[voz] falhou ao iniciar (microfone negado ou indisponível?)', e); }
   quiosque.liberarTela();
-  // a música só começa no primeiro comando ("nave zero"): na tela inicial o microfone ouve a pessoa sem
+  // a música só começa no primeiro comando ("nave mapa"): na tela inicial o microfone ouve a pessoa sem
   // a trilha por cima, e o primeiro comando é entendido de primeira (config.js → TRILHA.APOS_PRIMEIRO_COMANDO)
   if (!C.TRILHA.APOS_PRIMEIRO_COMANDO) ligarTrilha();
   quiosque.iniciarWatchdog({ voz, nav });

@@ -61,6 +61,15 @@
   ol.naves .nome { color: #fff; font-weight: 500; }
   ol.naves q { font-weight: 400; color: var(--texto); font-size: .92em; }
   .aviso { border-left: 3px solid var(--ciano); padding: 6px 12px; background: rgba(0, 220, 255, .06); border-radius: 0 10px 10px 0; }
+  /* botão fixo "voltar ao topo": só aparece depois de rolar bastante (script no fim da página) */
+  #topo { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 10;
+          width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+          border: 1px solid rgba(0, 230, 255, .7); background: rgba(0, 40, 62, .85); color: #eafaff;
+          box-shadow: 0 0 22px rgba(0, 200, 255, .4); backdrop-filter: blur(4px);
+          opacity: 0; transform: translateY(14px) scale(.9); pointer-events: none; transition: opacity .3s, transform .3s; }
+  #topo.on { opacity: 1; transform: none; pointer-events: auto; }
+  #topo:hover, #topo:focus-visible { outline: none; box-shadow: 0 0 30px rgba(0, 220, 255, .7); }
+  #topo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   footer { text-align: center; color: var(--suave); font-size: 14px; margin-top: 30px; }
 </style>
 </head>
@@ -92,11 +101,12 @@
         <div><span class="tag">Alta resolução</span><span class="tag">Todos os comandos</span><span class="tag">Imagem espelhada</span></div>
         <ul><li>Para notebook/PC numa caixa ou pirâmide de holograma maior.</li>
             <li>Usa os vídeos na resolução original (pasta <code>videos-original/</code>). Se ela não estiver disponível, usa os vídeos 720p.</li>
-            <li>Imagem espelhada e reduzida, com partículas na margem e bordas escuras, para o reflexo.</li></ul></div>
+            <li>Imagem espelhada e reduzida, com partículas na margem e bordas escuras, para o reflexo.</li>
+            <li><b>Só no notebook ou computador.</b> Se for escolhido num celular, aparece um aviso com o botão para abrir a versão Holograma Celular.</li></ul></div>
       <div class="modo"><b>Holograma Celular</b>
         <div><span class="tag">720p</span><span class="tag">Comandos gerais</span><span class="tag nao">Sem naves</span></div>
         <ul><li>Modo exposição, com o celular no suporte de holograma.</li>
-            <li>Só valem <q>nave zero</q>, <q>nave mapa</q>, <q>nave planeta</q> e <q>nave sair</q>: as naves ficam desligadas.</li>
+            <li>Só valem <q>nave mapa</q>, <q>nave planeta</q> e <q>nave sair</q>: as naves ficam desligadas.</li>
             <li>Com menos comandos, a voz reconhece ainda mais rápido.</li></ul></div>
       <div class="modo"><b>Navegação Normal</b>
         <div><span class="tag">Sem holograma</span><span class="tag">Todos os comandos</span><span class="tag">Tela cheia</span></div>
@@ -133,7 +143,7 @@
       <li>Toque no botão do modo desejado.</li>
       <li>Aparece a <b>tela de carregamento</b>: o planeta brilhando e um arco azul que se completa enquanto a voz carrega.
           Espere ela sumir sozinha.</li>
-      <li>Fale <q>nave zero</q> para começar a viagem.</li>
+      <li>Fale <q>nave mapa</q> para começar a viagem: o planeta aparece e segue para o mapa.</li>
     </ol>
     <h3>No notebook, com os vídeos originais</h3>
     <p>Os vídeos em resolução original ficam na pasta <code>videos-original/</code> do projeto. Para usá-los sem internet,
@@ -145,10 +155,10 @@
     <div class="tabela"><table>
       <thead><tr><th>Fale</th><th>O que acontece</th></tr></thead>
       <tbody>
-        <tr><td><q>nave zero</q></td><td>Inicia: o planeta aparece e, em seguida, o mapa com todas as naves.</td></tr>
-        <tr><td><q>nave mapa</q></td><td>Mostra o mapa. Dentro de uma nave, ela se desfaz em partículas e volta ao mapa.</td></tr>
+        <tr><td><q>nave mapa</q></td><td>Na tela inicial, <b>inicia</b>: o planeta aparece e, em seguida, o mapa com todas as naves.
+            Dentro de uma nave, ela se desfaz em partículas e volta ao mapa.</td></tr>
         <tr><td><q>nave planeta</q></td><td>Recomeça: volta ao planeta e segue para o mapa.</td></tr>
-        <tr><td><q>nave sair</q></td><td>Fecha o aplicativo.</td></tr>
+        <tr><td><q>nave sair</q></td><td>Fecha o aplicativo. No computador, se o navegador não deixar fechar a aba, o app volta para a tela dos 3 modos.</td></tr>
         <tr><td><q>nave <i>número</i> decola</q></td><td>Vai para a nave (de 1 a 32). Ex.: <q>nave vinte e cinco decola</q>. <em>Não vale no modo Holograma Celular.</em></td></tr>
       </tbody>
     </table></div>
@@ -218,7 +228,8 @@
       <li><b>Comando não entendido:</b> espere a transição acabar e repita, um pouco mais devagar.</li>
       <li><b>Microfone bloqueado:</b> toque no cadeado ao lado do endereço → Permissões → Microfone → Permitir.</li>
       <li><b>Nave não abre no celular:</b> confira se não está no modo Holograma Celular (ele não tem naves).</li>
-      <li><b>Tela preta depois do “nave sair”:</b> toque nela para abrir o app de novo.</li>
+      <li><b>Tela preta depois do “nave sair” (celular):</b> toque nela para abrir o app de novo.</li>
+      <li><b>Holograma Notebook no celular:</b> não funciona; toque em “Usar a versão Holograma Celular” no aviso.</li>
       <li><b>Testar sem falar (no PC):</b> F12 → Console → <code>goto('nave cinco decola')</code>; <code>modo()</code> mostra o modo em uso.</li>
     </ul>
   </section>
@@ -228,5 +239,18 @@
     Código aberto no <a href="https://github.com/Projetos-EBAT/holograma-naves" target="_blank" rel="noopener">GitHub</a>.
   </footer>
 </main>
+<button id="topo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+  // Botão "voltar ao topo": aparece só quando a rolagem já escondeu bastante conteúdo acima
+  // (mais de 1,5 tela), e some de novo perto do topo.
+  (function () {
+    var bt = document.getElementById('topo');
+    var conferir = function () { bt.classList.toggle('on', window.scrollY > window.innerHeight * 1.5); };
+    window.addEventListener('scroll', conferir, { passive: true });
+    window.addEventListener('resize', conferir);
+    bt.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    conferir();
+  })();
+</script>
 </body>
 </html>

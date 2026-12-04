@@ -15,13 +15,13 @@ const CONFIG = createRequire(import.meta.url)('../config.js');
 const I = criarIntencoes(CONFIG.TOTAL_NAVES);
 const pad = n => String(n).padStart(2, '0');
 
-test('intenções: 32 naves + nave mapa + nave zero + nave planeta + nave sair', () => {
-  assert.equal(I.size, CONFIG.TOTAL_NAVES + 4);
+test('intenções: 32 naves + nave mapa + nave planeta + nave sair (sem nave zero)', () => {
+  assert.equal(I.size, CONFIG.TOTAL_NAVES + 3);
   assert.equal(I.get('mapa'), undefined);                  // só "nave mapa"
   assert.equal(I.get('nave sair'), 'sair');
   assert.equal(I.get('nave planeta'), 'reiniciar');
   assert.equal(I.get('nave noventa e nove'), undefined);   // substituído por "nave planeta"
-  assert.equal(I.get('nave zero'), 'iniciar');
+  assert.equal(I.has('nave zero'), false);
   assert.equal(I.get('nave tres decola'), 'nave-03');
   assert.equal(I.get('nave quatorze decola'), 'nave-14');
   assert.equal(I.get('nave trinta e dois decola'), 'nave-32');
@@ -34,7 +34,7 @@ test('intenções: 32 naves + nave mapa + nave zero + nave planeta + nave sair',
 test('gramática do Vosk: grafias do modelo, variantes e [unk]', () => {
   const g = gramaticaVosk(I);
   for (const f of ['nave três decola', 'nave vinte e três decola', 'nave catorze decola', 'nave quatorze decola', 'nave dezasseis decola',
-    'nave dezassete decola', 'nave dezanove decola', 'nave mapa', 'nave zero', 'nave planeta', '[unk]'])
+    'nave dezassete decola', 'nave dezanove decola', 'nave mapa', 'nave planeta', '[unk]'])
     assert.ok(g.includes(f), f);
   assert.ok(!g.includes('nave tres decola'), 'Vosk deve receber "três" com acento');
   for (const f of ['iniciar', 'início', 'voltar', 'nave noventa e nove', 'mapa']) assert.ok(!g.includes(f), f);
@@ -99,7 +99,7 @@ const CASOS = [
   ['nave mapa', 'nave mapa'], ['Nave mapa.', 'nave mapa'], ['a nave mapa', 'nave mapa'], ['nave mapa por favor', 'nave mapa'],
   ['mapa', null], ['Mapa.', null], ['o mapa', null], ['vai para o mapa', null],
   // comandos gerais não usam "decola" (se vier, é tolerado)
-  ['nave zero', 'nave zero'], ['Nave 0', 'nave zero'], ['nave 00', 'nave zero'], ['nove zero', 'nave zero'], ['nave zero decola', 'nave zero'],
+  ['nave zero', null], ['Nave 0', null], ['nave 00', null], ['nove zero', null], ['nave zero decola', null],   // "nave zero" retirado
   ['nave planeta', 'nave planeta'], ['Nave planeta.', 'nave planeta'], ['[unk] nave planeta', 'nave planeta'],
   ['nave noventa e nove', null], ['Nave 99.', null], ['planeta', null],
   ['iniciar', null], ['início', null], ['voltar', null], ['nave noventa', null], ['nave 98', null],
@@ -112,7 +112,7 @@ const CASOS = [
   // fuzzy seguro
   ['nave sinco decola', 'nave cinco decola'], ['nave doiz decola', 'nave dois decola'], ['nave quatru decola', 'nave quatro decola'],
   ['nave dezoitu decola', 'nave dezoito decola'], ['nave onse decola', 'nave onze decola'], ['nave quinse decola', 'nave quinze decola'],
-  ['nave sei decola', 'nave seis decola'], ['nave mapas', 'nave mapa'], ['nave zeru', 'nave zero'],
+  ['nave sei decola', 'nave seis decola'], ['nave mapas', 'nave mapa'], ['nave zeru', null],
   // deve ser recusado (null)
   ['', null], ['   ', null], ['[unk]', null], [null, null], [undefined, null],
   ['nave', null], ['cinco', null], ['zero', null], ['decola', null], ['nave decola', null], ['nave 33 decola', null],

@@ -166,6 +166,20 @@
                    transition: border-color .2s, box-shadow .2s; }
   #modos a.extra:hover, #modos a.extra:focus-visible { outline: none; border-color: rgba(0, 230, 255, .8); box-shadow: 0 0 18px rgba(0, 200, 255, .3); }
   #modos a.extra svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  /* aviso: Holograma Notebook escolhido num celular */
+  #modos .aviso { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px;
+                  background: rgba(0, 0, 0, .82); backdrop-filter: blur(4px); z-index: 2; }
+  #modos .aviso.on { display: flex; }
+  #modos .aviso .caixa { width: min(460px, 100%); text-align: center; padding: 26px 22px; border-radius: 18px;
+                  background: linear-gradient(160deg, rgba(0, 60, 90, .75), rgba(0, 18, 32, .95));
+                  border: 1px solid rgba(255, 190, 90, .55); box-shadow: 0 0 40px rgba(255, 170, 60, .15); }
+  #modos .aviso svg { width: 46px; height: 46px; fill: none; stroke: #ffc66b; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #modos .aviso h2 { margin: 10px 0 8px; font-size: clamp(17px, 3vmin, 22px); font-weight: 600; color: #fff3e0; }
+  #modos .aviso p { margin: 0 0 18px; font-size: clamp(13px, 2.2vmin, 16px); color: rgba(220, 240, 255, .85); line-height: 1.45; }
+  #modos .aviso .acoes { display: flex; flex-direction: column; gap: 10px; }
+  #modos .aviso .acoes button { padding: .85em 1em; border-radius: 12px; font-size: 15px; border: 1px solid rgba(0, 220, 255, .55);
+                  background: rgba(0, 70, 100, .6); color: #f0fbff; font-weight: 600; }
+  #modos .aviso .acoes button.secundario { background: transparent; border-color: rgba(170, 230, 255, .25); font-weight: 400; color: rgba(200, 235, 255, .8); }
   @media (max-width: 640px) and (orientation: portrait) { #modos .botoes { grid-template-columns: 1fr; } #modos .modo { min-height: 96px; } }
 
   /* modo Navegação Normal: sem efeitos do holograma (sem margem de partículas, vinheta e borda em degradê) */
@@ -209,6 +223,19 @@
     <button class="modo" data-modo="normal">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="9" width="40" height="26" rx="2"/><path d="M16 41h16M24 35v6"/><path d="M20 17l9 5-9 5z"/></svg>
       <b>Navegação Normal</b><span>Sem holograma • Notebook e celular • Tela cheia</span></button>
+  </div>
+  <!-- aviso: Holograma Notebook num celular (src/pwa/selecao.js) -->
+  <div class="aviso" role="alertdialog" aria-labelledby="aviso-titulo">
+    <div class="caixa">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg>
+      <h2 id="aviso-titulo">Esta versão não funciona no celular</h2>
+      <p>O <b>Holograma Notebook</b> usa os vídeos em alta resolução e foi feito para notebook ou computador.
+         No celular, use a versão <b>Holograma Celular</b>.</p>
+      <div class="acoes">
+        <button data-modo="holograma-celular">Usar a versão Holograma Celular</button>
+        <button class="secundario" data-voltar>Voltar</button>
+      </div>
+    </div>
   </div>
   <div class="extras">
     <a class="extra" href="manual.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>Manual de uso</a>

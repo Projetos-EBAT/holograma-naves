@@ -3,15 +3,16 @@
  *
  * PARA QUE SERVE
  *   Define QUAIS frases o app entende e para onde cada uma leva:
- *     "nave zero" → 'iniciar'      "nave planeta" → 'reiniciar'
- *     "nave mapa" → 'mapa'   "nave um decola" … "nave trinta e dois decola" → 'nave-01' … 'nave-32'
+ *     "nave mapa" → 'mapa' (na tela inicial, também inicia: planeta → mapa)    "nave planeta" → 'reiniciar'
+ *     ("nave zero" foi retirado a pedido da usuária em 2026-12-04: o "nave mapa" já faz o início)
+ *       "nave um decola" … "nave trinta e dois decola" → 'nave-01' … 'nave-32'
  *     "nave sair" → 'sair' (fecha o app; tratado no main.js, não é um lugar do holograma)
  *   As frases ficam em minúsculas e SEM acento ("nave tres decola"), uma grafia por comando.
  *
  * NAVES TERMINAM EM "DECOLA"
  *   A palavra "decola" fecha o comando de nave. Sem ela, o app não tinha como saber se "nave vinte"
  *   ainda ia virar "nave vinte e cinco", ou se "nave cinco" era só o fim de "vinte e cinco".
- *   Com ela, o comando só vale depois de ouvido inteiro. Os comandos gerais (nave zero, nave mapa,
+ *   Com ela, o comando só vale depois de ouvido inteiro. Os comandos gerais (nave mapa,
  *   nave planeta, nave sair) não usam "decola".
  *
  * gramaticaVosk()
@@ -51,7 +52,6 @@ const pad = n => String(n).padStart(2, '0');
 export function criarIntencoes(totalNaves = 32, { permitirNaves = true } = {}) {
   const m = new Map();
   m.set('nave mapa', 'mapa');            // só com "nave" na frente ("mapa" sozinho deixou de ser comando)
-  m.set('nave zero', 'iniciar');         // inicia o holograma (iniciar.mp4)
   m.set('nave planeta', 'reiniciar');    // recomeça: iniciar-v.mp4 → iniciar.mp4 → mapa.mp4 (substituiu o "nave noventa e nove", que se confundia com "nave nove")
   m.set('nave sair', 'sair');           // fecha o aplicativo (main.js → encerrar)
   // naves: "nave" + número por extenso + "decola" (a palavra que fecha o comando)
