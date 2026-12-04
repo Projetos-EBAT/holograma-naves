@@ -33,6 +33,11 @@ Também há os botões **Manual de uso** (`manual.html`) e **Código no GitHub**
 A pasta `videos-original/` (≈ 700 MB) não vai para o GitHub (o Pages tem limite de 1 GB por site): no notebook, rode
 `python servidor.py` na pasta do projeto com ela presente. Sem ela, os modos de alta resolução usam os vídeos 720p.
 
+### Instalar no Linux (Zorin OS, Ubuntu e outros com GNOME)
+O atalho que o Chrome cria na área de trabalho vem bloqueado pelo sistema: aparece com ícone "quebrado" e não abre.
+Clique nele com o botão direito → **Permitir execução** (*Allow Launching*), uma vez só. O app também fica no menu de
+aplicativos. Se o ícone continuar errado, use o Chrome em pacote `.deb` (as versões Flatpak/Snap têm falhas nos atalhos de apps).
+
 ### 2. No dia a dia
 - Abra o app pelo ícone. Se aparecer a tela preta com o anel azul, toque em qualquer lugar dela: o navegador exige
   um toque para liberar o som.
