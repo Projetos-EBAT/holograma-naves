@@ -371,7 +371,7 @@ Tivemos muita sintonia no desenvolvimento. 💙
 
 ### Terceiros
 - Imagens dos vídeos: **Google Earth**.
-- [vosk-browser](https://github.com/ccoreilly/vosk-browser) e modelo [vosk-model-small-pt-0.3](https://alphacephei.com/vosk/models) (Apache 2.0).
+- [vosk-browser](https://github.com/ccoreilly/vosk-browser/issues) e modelo [vosk-model-small-pt-0.3](https://alphacephei.com/vosk/models) (Apache 2.0).
 - [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
-- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT).
+- [ONNX Runtime Web](https://onnxruntime.ai/docs/get-started/with-javascript/web.html) (MIT).
 - [Three.js](https://github.com/mrdoob/three.js) (MIT).
