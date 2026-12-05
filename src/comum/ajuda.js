@@ -39,6 +39,7 @@ export function textoAjuda({ modo = 'holograma-celular', permitirNaves = true, t
   }
   comandos.push(
     { frase: 'nave planeta', descricao: 'Volta ao planeta e recomeça' },
+    { frase: 'nave menu', descricao: 'Volta ao menu para escolher outro modo' },
     { frase: 'nave ajuda', descricao: 'Mostra esta tela' },
     { frase: 'nave sair', descricao: 'Fecha o aplicativo' },
   );

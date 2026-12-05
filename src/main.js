@@ -23,6 +23,7 @@
  *   4b. "nave ajuda": tela branca com os comandos do modo (src/visual/ajuda.js). Com ela aberta, qualquer
  *      outro comando a fecha com a explosão de partículas e depois é executado. O texto fixo
  *      Dúvidas? fale "nave ajuda" fica num canto da tela (#dica) durante todo o uso.
+ *   4c. "nave menu": esquece o modo e recarrega a página, que volta para a tela dos 3 modos (voltarAoMenu()).
  *   5. "nave sair": desliga voz, música e vídeos, esquece o modo e fecha o app (encerrar()). Se o navegador
  *      não deixar fechar: no computador volta para a tela dos 3 modos; no celular fica a tela preta.
  *
@@ -194,6 +195,7 @@ async function onTexto(texto, meta = { fonte: 'voz' }) {
     console.log(`[app] ${meta.fonte}: "${texto}" → fecha a ajuda e segue para ${destino}`);
     await ajuda.fechar();
   }
+  if (destino === 'menu') { console.log(`[app] ${meta.fonte}: "${texto}" → menu`); voltarAoMenu(); return 'menu'; }
   if (destino === 'sair') { console.log(`[app] ${meta.fonte}: "${texto}" → sair`); return encerrar().then(() => 'sair'); }
   ligarTrilha();                       // primeiro comando: a música começa junto com a viagem
   const antes = nav.estado().atual;
@@ -227,6 +229,22 @@ async function encerrar() {
   try { player.parar(); } catch (_) {}
   $('dica').classList.remove('on');
   await quiosque.encerrar($('fim'));
+}
+
+/* ---------- "nave menu": volta para a tela dos 3 modos ---------- */
+// Para voz, música e vídeos, esquece o modo escolhido e recarrega a página: ela abre de novo na tela
+// de escolha do modo (src/pwa/selecao.js). Vale nos 3 modos, no celular e no computador.
+function voltarAoMenu() {
+  if (encerrado) return;
+  encerrado = true;
+  esquecerModo();
+  try { nav.parar(); } catch (_) {}
+  try { voz.parar(); } catch (_) {}
+  try { window.trilha && window.trilha.parar(); } catch (_) {}
+  try { margem.parar(); } catch (_) {}
+  try { player.parar(); } catch (_) {}
+  $('dica').classList.remove('on');
+  setTimeout(() => location.reload(), 150);
 }
 
 // Ajudantes para testar no console do navegador (F12): goto(), saude(), rotaCompleta()... (src/qa.js).

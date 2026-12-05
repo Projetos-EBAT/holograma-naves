@@ -39,7 +39,7 @@
     //   pastaVideos: 'celular' (PASTA_VIDEOS) | 'original' (PASTA_VIDEOS_ORIGINAL) | 'auto' (PC = original, celular = 720p)
     //   espelhar / girar / escala / bordaSuave: null = usa o valor de HOLOGRAMA; outro valor substitui
     //   usarMargem / usarVinheta: partículas da margem e bordas escuras (efeitos do holograma)
-    //   permitirNaves: false = só os comandos gerais (nave mapa, nave planeta, nave ajuda, nave sair)
+    //   permitirNaves: false = só os comandos gerais (nave mapa, nave planeta, nave menu, nave ajuda, nave sair)
     //   travarOrientacao: trava a tela deitada (QUIOSQUE.ORIENTACAO)
     MODOS: {
       'holograma-notebook': { pastaVideos: 'original', espelhar: null, girar: null, escala: null, bordaSuave: null,
@@ -160,7 +160,7 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v33',
+      APP: 'naves-app-v34',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
       VIDEOS_ORIGINAL: 'naves-videos-original-v1', // vídeos em resolução original (só notebook/PC, guardados sob demanda)

@@ -42,6 +42,7 @@ A pasta `tests/` pode ir para o GitHub; ela não entra no cache do app.
 |---|---|
 | "nave mapa" | vai para o mapa (`mapa.mp4`). No planeta: fade → mapa. Numa nave: partículas saindo → `nave-NN-v` se formando → fade → mapa. Na tela inicial, inicia o holograma: `iniciar.mp4` → fade → mapa ("nave zero" foi retirado) |
 | "nave um decola" … "nave trinta e dois decola" | do mapa: as bordas do mapa esmaecem até a nave aparecer (sem partículas). Numa nave: partículas saindo → retorno da nave se formando → nova nave |
+| "nave menu" | volta para a tela dos 3 modos (esquece o modo e recarrega a página) |
 | "nave ajuda" | tela branca com os comandos do modo (no Holograma Celular, sem as naves). Com ela aberta, outro comando fecha a tela explodindo em partículas e depois é executado. O texto *Dúvidas? fale "nave ajuda"* fica no canto (espelhado junto com o vídeo nos modos de holograma) |
 | "nave planeta" | recomeça. Do mapa: `iniciar-v.mp4` direto (sem partículas) → fade → `iniciar.mp4` → fade → `mapa.mp4`. De uma nave: partículas saindo → `nave-NN-v` se formando → `iniciar-v.mp4` → fade → `iniciar.mp4` → fade → `mapa.mp4` |
 

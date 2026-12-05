@@ -7,6 +7,7 @@
  *     ("nave zero" foi retirado a pedido da usuária em 2026-12-04: o "nave mapa" já faz o início)
  *       "nave um decola" … "nave trinta e dois decola" → 'nave-01' … 'nave-32'
  *     "nave sair" → 'sair' (fecha o app; tratado no main.js, não é um lugar do holograma)
+ *     "nave menu" → 'menu' (volta para a tela dos 3 modos; tratado no main.js, vale nos 3 modos)
  *     "nave ajuda" → 'ajuda' (tela branca com os comandos; tratado no main.js, vale nos 3 modos)
  *   As frases ficam em minúsculas e SEM acento ("nave tres decola"), uma grafia por comando.
  *
@@ -14,7 +15,7 @@
  *   A palavra "decola" fecha o comando de nave. Sem ela, o app não tinha como saber se "nave vinte"
  *   ainda ia virar "nave vinte e cinco", ou se "nave cinco" era só o fim de "vinte e cinco".
  *   Com ela, o comando só vale depois de ouvido inteiro. Os comandos gerais (nave mapa,
- *   nave planeta, nave sair, nave ajuda) não usam "decola".
+ *   nave planeta, nave menu, nave ajuda, nave sair) não usam "decola".
  *
  * gramaticaVosk()
  *   Gera a lista de frases do jeito que o Vosk escreve (com acento e variantes de Portugal/Brasil,
@@ -46,7 +47,7 @@ export const DECOLA = 'decola';
 // pad(5) → '05': os nomes dos vídeos usam sempre dois dígitos (nave-05.mp4).
 const pad = n => String(n).padStart(2, '0');
 
-/** Map<fraseCanônica, destino> — destino: 'iniciar' | 'reiniciar' | 'mapa' | 'nave-NN' | 'sair' | 'ajuda' */
+/** Map<fraseCanônica, destino> — destino: 'iniciar' | 'reiniciar' | 'mapa' | 'nave-NN' | 'sair' | 'menu' | 'ajuda' */
 // Monta o dicionário frase → destino. Um Map é como uma tabela de duas colunas.
 // permitirNaves: false (modo Holograma Celular) = só os comandos gerais; as naves não entram no Map
 // nem na gramática do Vosk (que fica menor e reconhece os comandos gerais mais rápido).
@@ -55,6 +56,7 @@ export function criarIntencoes(totalNaves = 32, { permitirNaves = true } = {}) {
   m.set('nave mapa', 'mapa');            // só com "nave" na frente ("mapa" sozinho deixou de ser comando)
   m.set('nave planeta', 'reiniciar');    // recomeça: iniciar-v.mp4 → iniciar.mp4 → mapa.mp4 (substituiu o "nave noventa e nove", que se confundia com "nave nove")
   m.set('nave sair', 'sair');           // fecha o aplicativo (main.js → encerrar)
+  m.set('nave menu', 'menu');           // volta para o menu dos 3 modos (main.js → voltarAoMenu)
   m.set('nave ajuda', 'ajuda');         // abre a tela branca com os comandos (main.js; não é um lugar do holograma)
   // naves: "nave" + número por extenso + "decola" (a palavra que fecha o comando)
   if (permitirNaves) for (let n = 1; n <= totalNaves; n++) m.set(`nave ${extenso(n)} ${DECOLA}`, `nave-${pad(n)}`);

@@ -113,9 +113,9 @@ export function normalizar(texto, intencoes) {
   t = t.map(p => VARIANTES[p] || p).filter(p => !PREENCHIMENTO.has(p));
   if (!t.length) return null;
 
-  // 1ª palavra parecida com "nave" seguida de número/mapa/ajuda → "nave" (procura a âncora mais cedo)
+  // 1ª palavra parecida com "nave" seguida de número/mapa/ajuda/menu → "nave" (procura a âncora mais cedo)
   for (let i = 0; i < t.length - 1; i++) {
-    if (PARECE_NAVE.has(t[i]) && (PALAVRAS_NUMERO.has(t[i + 1]) || t[i + 1] === 'mapa' || t[i + 1] === 'ajuda')) { t[i] = 'nave'; break; }
+    if (PARECE_NAVE.has(t[i]) && (PALAVRAS_NUMERO.has(t[i + 1]) || t[i + 1] === 'mapa' || t[i + 1] === 'ajuda' || t[i + 1] === 'menu')) { t[i] = 'nave'; break; }
   }
   t = inserirE(t);
 
