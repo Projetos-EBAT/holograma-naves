@@ -20,6 +20,9 @@
  *   4. Com o som liberado (clique do modo, ou toque/liberação automática numa recarga): a tela de
  *      carregamento (planeta) fica, a voz liga e a tela só sai quando a voz está pronta. A trilha sonora começa
  *      no primeiro comando ("nave mapa"), para o microfone ouvir esse comando sem música por cima.
+ *   4b. "nave ajuda": tela branca com os comandos do modo (src/visual/ajuda.js). Com ela aberta, qualquer
+ *      outro comando a fecha com a explosão de partículas e depois é executado. O texto fixo
+ *      Dúvidas? fale "nave ajuda" fica num canto da tela (#dica) durante todo o uso.
  *   5. "nave sair": desliga voz, música e vídeos, esquece o modo e fecha o app (encerrar()). Se o navegador
  *      não deixar fechar: no computador volta para a tela dos 3 modos; no celular fica a tela preta.
  *
@@ -36,6 +39,8 @@ import { criarNavegador } from './estado/navegador.js';
 import { criarParticulas } from './visual/particulas.js';
 import { criarMargem } from './visual/margem.js';
 import { criarTrilha } from './audio/trilha.js';
+import { criarAjuda } from './visual/ajuda.js';
+import { textoAjuda } from './comum/ajuda.js';
 import { criarQuiosque, detectarCelular } from './pwa/quiosque.js';
 import { resolverModo, configDoModo } from './comum/modos.js';
 import { escolherModo, esquecerModo } from './pwa/selecao.js';
@@ -163,16 +168,32 @@ const nav = criarNavegador({
   bordasMs: C.VIDEO.BORDAS_MS,       // a transição começa com o vídeo de saída ainda tocando
 });
 
+// Tela de ajuda ("nave ajuda"): tela branca com os comandos do modo; fecha explodindo em partículas.
+const ajuda = criarAjuda({ canvas: $('ajuda'), config: C,
+  conteudo: textoAjuda({ modo: MODO.chave, permitirNaves: MODO.permitirNaves, totalNaves: C.TOTAL_NAVES }) });
+window.ajuda = ajuda;                      // console: ajuda.mostrar() / ajuda.fechar()
+
 // Voz: abre o microfone e o Vosk com a gramática fechada (só as frases dos comandos).
 const voz = criarVoz({ config: C, gramatica: gramaticaVosk(INTENCOES), normalizar });
 
 /* ---------- voz → app ---------- */
 // PONTO CENTRAL: chega um texto (da voz ou do console) → vira comando → navegador executa.
 // Se o texto não for um comando conhecido, nada acontece ('ignorado').
-function onTexto(texto, meta = { fonte: 'voz' }) {
+// "nave ajuda" abre a tela de ajuda. Com ela aberta, qualquer outro comando primeiro a fecha
+// (explosão de partículas) e depois é executado normalmente.
+async function onTexto(texto, meta = { fonte: 'voz' }) {
   const frase = normalizar(texto);
   const destino = frase && INTENCOES.get(frase);
-  if (!destino) return Promise.resolve('ignorado');
+  if (!destino) return 'ignorado';
+  if (destino === 'ajuda') {
+    console.log(`[app] ${meta.fonte}: "${texto}" → ajuda`);
+    await ajuda.mostrar();
+    return 'ajuda';
+  }
+  if (ajuda.estado() !== 'fechada') {
+    console.log(`[app] ${meta.fonte}: "${texto}" → fecha a ajuda e segue para ${destino}`);
+    await ajuda.fechar();
+  }
   if (destino === 'sair') { console.log(`[app] ${meta.fonte}: "${texto}" → sair`); return encerrar().then(() => 'sair'); }
   ligarTrilha();                       // primeiro comando: a música começa junto com a viagem
   const antes = nav.estado().atual;
@@ -204,6 +225,7 @@ async function encerrar() {
   try { window.trilha && window.trilha.parar(); } catch (_) {}
   try { margem.parar(); } catch (_) {}
   try { player.parar(); } catch (_) {}
+  $('dica').classList.remove('on');
   await quiosque.encerrar($('fim'));
 }
 
@@ -247,6 +269,8 @@ somLiberado.then(async ac => {
   try { await voz.iniciar({ ...opcoesVoz, aoProgresso: f => quiosque.mostrarCarregamento(f) }); }
   catch (e) { console.error('[voz] falhou ao iniciar (microfone negado ou indisponível?)', e); }
   quiosque.liberarTela();
+  // texto fixo no canto (Dúvidas? fale "nave ajuda"): aparece junto com o app pronto para ouvir
+  if (C.AJUDA.DICA && !encerrado) $('dica').classList.add('on');
   // a música só começa no primeiro comando ("nave mapa"): na tela inicial o microfone ouve a pessoa sem
   // a trilha por cima, e o primeiro comando é entendido de primeira (config.js → TRILHA.APOS_PRIMEIRO_COMANDO)
   if (!C.TRILHA.APOS_PRIMEIRO_COMANDO) ligarTrilha();

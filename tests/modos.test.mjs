@@ -72,7 +72,7 @@ test('configDoModo aplica o modo sem mexer no CONFIG original', () => {
 
 test('Holograma Celular: intenções e gramática só com os comandos gerais', () => {
   const I = criarIntencoes(N, { permitirNaves: false });
-  assert.deepEqual([...I.keys()].sort(), ['nave mapa', 'nave planeta', 'nave sair']);
+  assert.deepEqual([...I.keys()].sort(), ['nave ajuda', 'nave mapa', 'nave planeta', 'nave sair']);
   const g = gramaticaVosk(I);
   assert.ok(!g.some(f => f.includes('decola')), 'nenhuma frase de nave na gramática');
   assert.ok(g.includes('[unk]'));
@@ -88,6 +88,7 @@ test('Holograma Celular: "nave cinco decola" é ignorado; "nave mapa" e "nave sa
   assert.equal(destino('nave sair'), 'sair');
   assert.equal(destino('nave zero'), null);                       // retirado: o "nave mapa" inicia
   assert.equal(destino('nave planeta'), 'reiniciar');
+  assert.equal(destino('nave ajuda'), 'ajuda');                   // a ajuda vale nos 3 modos
 });
 
 test('máquina: permitirNaves = false recusa naves em todo estado', () => {

@@ -5,7 +5,7 @@ PWA mobile-first, 100% offline, para quiosque Android com projeção holográfic
 Responda e documente em **português do Brasil**.
 
 ## Regras invioláveis
-1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`. Exceções pedidas pela usuária (2026-12-04): a tela inicial de escolha do modo (`#modos`, 3 botões + Manual + GitHub) e a página `manual.html`.
+1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`. Exceções pedidas pela usuária (2026-12-04): a tela inicial de escolha do modo (`#modos`, 3 botões + Manual + GitHub) e a página `manual.html`; (2026-12-05) a tela branca de ajuda ("nave ajuda", `#ajuda`) e o texto fixo no canto *Dúvidas? fale "nave ajuda"* (`#dica`).
 2. **Zero rede em runtime**: nada de CDN, fontes externas ou APIs. Todo asset fica em `lib/`, `model/`, `videos/` e entra no cache do `sw.js`.
 3. Nunca editar `videos/*.mp4`, `model/*` ou `lib/vosk.js` sem autorização da usuária (em 2026-12-01 ela autorizou converter os vídeos para 720p; ao trocar vídeos, aumentar `CACHE_VERSOES.VIDEOS`). Arquivos sem uso saem do repositório (o histórico fica no git).
 4. Contratos entre módulos (seção 2.4 de `01_ENTREGA_OPUS_ARQUITETURA.md`) só mudam com o `arquiteto-revisor`.
@@ -21,7 +21,8 @@ Responda e documente em **português do Brasil**.
 | `src/comum/intencoes.js` | Frase canônica → destino; gera a gramática do Vosk |
 | `src/estado/` | `maquina.js` (puro, `plano()`) e `navegador.js` (executa, `busy`) |
 | `src/video/player.js` | 2 camadas de vídeo, timeouts |
-| `src/visual/` | Partículas em espiral (Three.js `Points` + shaders) |
+| `src/visual/` | Partículas em espiral (Three.js `Points` + shaders); `ajuda.js` = tela branca de ajuda (canvas 2D) e a explosão que a fecha |
+| `src/comum/ajuda.js` | Texto da tela de ajuda por modo (`textoAjuda()`); valores de tempo em `config.js → AJUDA` |
 | `src/voz/` | AudioWorklet, Vosk, Silero VAD (abaixa a trilha), normalizador |
 | `src/comum/modos.js` | Os 3 modos (`holograma-notebook`, `holograma-celular`, `normal`): `resolverModo()`, `configDoModo()`; valores em `config.js → MODOS` |
 | `src/pwa/selecao.js` | Tela de escolha do modo; o clique é o gesto que libera som/tela cheia; modo em `sessionStorage` (recarga mantém, "nave sair" apaga) |
@@ -48,7 +49,7 @@ Regras completas: cabeçalho de `src/estado/maquina.js`.
 
 ## Comandos de voz
 "nave mapa" → inicia na tela inicial (iniciar.mp4 → mapa) e vai ao mapa de qualquer tela ("nave zero" retirado a pedido da usuária em 2026-12-04); "nave planeta" → recomeça (planeta → mapa); ("mapa" sozinho e "nave noventa e nove" foram retirados a pedido da usuária);
-"nave um decola" … "nave trinta e dois decola" → naves (o "decola" fecha o comando: sem ele, nave não vale; pedido da usuária para "vinte e cinco" não disparar "cinco"); comandos gerais sem "decola". "nave sair" → fecha o app (`encerrar()` em `main.js`; no computador, se a aba não fechar, volta à tela dos modos; no celular, tela preta). Holograma Notebook escolhido num celular mostra aviso com botão para o Holograma Celular. `[unk]` no meio de um comando é recusado pelo normalizador. Comandos parecidos no fim (`frasesComParecido()`, hoje lista vazia) só valeriam pelo final; o fim da fala detectado pelo VAD força o final (`VOZ.FECHAR_NO_SILENCIO`). Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
+"nave um decola" … "nave trinta e dois decola" → naves (o "decola" fecha o comando: sem ele, nave não vale; pedido da usuária para "vinte e cinco" não disparar "cinco"); comandos gerais sem "decola". "nave ajuda" → tela branca com os comandos do modo (nos 3 modos; com ela aberta, qualquer outro comando a fecha com explosão de partículas e então é executado; tratado em `onTexto()` do `main.js`, não passa pela máquina de estados). "nave sair" → fecha o app (`encerrar()` em `main.js`; no computador, se a aba não fechar, volta à tela dos modos; no celular, tela preta). Holograma Notebook escolhido num celular mostra aviso com botão para o Holograma Celular. `[unk]` no meio de um comando é recusado pelo normalizador. Comandos parecidos no fim (`frasesComParecido()`, hoje lista vazia) só valeriam pelo final; o fim da fala detectado pelo VAD força o final (`VOZ.FECHAR_NO_SILENCIO`). Variantes aceitas: `catorze/quatorze`, `dezesseis/dezasseis`,
 `dezessete/dezassete`, `dezenove/dezanove`. Todas as palavras existem no vocabulário do `vosk-model-small-pt-0.3`.
 
 ## Holograma
@@ -71,7 +72,7 @@ A sessão principal reencaminha; agentes não chamam outros agentes.
 
 ## Como testar
 - Servidor local: `python servidor.py` na raiz → `http://localhost:8080` (não use `python -m http.server` no Windows: MIME de `.js`).
-- Console: `goto('nave dois decola')`, `goto('nave mapa')`, `simularFrase`, `saude()`, `relatorioCache()`, `particulas(false)`, `rotaCompleta()`.
+- Console: `goto('nave dois decola')`, `goto('nave mapa')`, `goto('nave ajuda')`, `simularFrase`, `saude()`, `relatorioCache()`, `particulas(false)`, `rotaCompleta()`.
 - Testes puros: `node --test`.
 - Tablet: `adb reverse tcp:8080 tcp:8080`, abrir no Chrome Android, depurar em `chrome://inspect`.
 - Offline: DevTools → Application → Service Workers → Offline; recarregar e navegar por todas as rotas.

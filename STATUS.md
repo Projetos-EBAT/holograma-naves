@@ -1,5 +1,5 @@
 # STATUS — Holograma Naves
-Atualizado: 2026-12-04 por Claude (H27: ajustes dos modos; T19 pendente: medição no aparelho)
+Atualizado: 2026-12-05 por Claude (H31: tela de ajuda por voz; T19 pendente: medição no aparelho)
 
 ## Agora
 - Tarefa ativa: nenhuma — ajustes do holograma entregues (comandos nave zero/99, palco com margem de partículas, trilha)
@@ -55,6 +55,7 @@ Atualizado: 2026-12-04 por Claude (H27: ajustes dos modos; T19 pendente: mediç�
 | H28 | 2026-12-04 | sessão | Holograma de cabeça para baixo no acetato (texto legível): `HOLOGRAMA.ESPELHAR` 'horizontal' → 'vertical' (= horizontal + giro de 180°), só nos modos de holograma (Normal não espelha). Cache do app v30 | `node --test` 34/34; transform do palco conferido no Chrome |
 | H29 | 2026-12-04 | sessão | Ícone "quebrado" do app instalado no Zorin OS: é o atalho da área de trabalho que o GNOME cria bloqueado ("Permitir execução"), comportamento do sistema, não do app. Feito: ícones `any` em 48, 72, 96, 128, 144, 256 e 384 px no manifest (antes só 192/512; o Linux usa 48–256), links de ícone no index e instruções no manual/README (botão direito → Permitir execução; Chrome .deb se o ícone seguir errado). Cache do app v31 | `node --test` 34/34; manifest válido (JSON); ícones conferidos |
 | H30 | 2026-12-04 | sessão | Zorin confirmado pela usuária: o atalho funciona após "Permitir execução". README e manual com o plano B pelo Terminal (`chmod +x` + `gio set … metadata::trusted true`, "Área de Trabalho") e o menu/barra como alternativa. Comentários do código revisados (em português) para os modos, a saída do "nave zero", o "nave sair" no computador e a pasta de vídeos por modo; README com os arquivos novos. Cache do app v32 | `node --test` 34/34 |
+| H31 | 2026-12-05 | sessão | Pedido da usuária, nos 3 modos: comando "nave ajuda" abre uma tela branca (canvas 2D dentro do `#palco`, espelha junto no holograma) com os comandos de voz do modo (`src/comum/ajuda.js`; no Holograma Celular sem as naves). Com ela aberta, qualquer outro comando a fecha: a tela se quebra em ~1.800 pedaços que explodem do centro para fora com faíscas nas cores da moldura (`src/visual/ajuda.js`, `config.js → AJUDA`, 1,4 s) e então o comando é executado (`onTexto()` em `main.js`). Texto fixo legível no canto: *Dúvidas? fale "nave ajuda"* (`#dica`, aparece quando a voz fica pronta). "ajuda" existe no vocabulário do Vosk; normalizador corrige "nove ajuda". Cache do app v33 | `node --test` 38/38; Chrome headless nos 3 modos: dica no canto, tela de ajuda, explosão e o comando seguinte (nave mapa / nave cinco decola) executado depois; "nave ajuda" repetido mantém a tela |
 
 ## Próximas
 - Usuário: rodar `baixar-whisper.ps1` e testar no celular (COMO_TESTAR.md)

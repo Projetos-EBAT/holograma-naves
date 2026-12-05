@@ -39,7 +39,7 @@
     //   pastaVideos: 'celular' (PASTA_VIDEOS) | 'original' (PASTA_VIDEOS_ORIGINAL) | 'auto' (PC = original, celular = 720p)
     //   espelhar / girar / escala / bordaSuave: null = usa o valor de HOLOGRAMA; outro valor substitui
     //   usarMargem / usarVinheta: partículas da margem e bordas escuras (efeitos do holograma)
-    //   permitirNaves: false = só os comandos gerais (nave mapa, nave planeta, nave sair)
+    //   permitirNaves: false = só os comandos gerais (nave mapa, nave planeta, nave ajuda, nave sair)
     //   travarOrientacao: trava a tela deitada (QUIOSQUE.ORIENTACAO)
     MODOS: {
       'holograma-notebook': { pastaVideos: 'original', espelhar: null, girar: null, escala: null, bordaSuave: null,
@@ -103,6 +103,15 @@
       TAMANHO: 0.5,                        // poeira em relação aos pontos da moldura (1 = mesmo tamanho)
     },
 
+    /* ---- Tela de ajuda ("nave ajuda") ---- */
+    // Tela branca com os comandos de voz do modo; qualquer outro comando a fecha explodindo em partículas.
+    AJUDA: {
+      EXPLOSAO_MS: 1400,                   // duração da explosão que fecha a tela (depois o comando é executado)
+      PEDACOS: 56,                         // pedaços no lado maior da tela (56 ≈ 1.800 pedaços; menos = mais leve)
+      FAISCAS: 700,                        // faíscas de luz nas cores da moldura que saem junto
+      DICA: true,                          // texto fixo no canto: Dúvidas? fale "nave ajuda"
+    },
+
     /* ---- Holograma (celular deitado sobre a placa refletora) ---- */
     // Como a imagem é desenhada na tela para virar holograma no acetato.
     HOLOGRAMA: {
@@ -151,7 +160,7 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v32',
+      APP: 'naves-app-v33',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
       VIDEOS_ORIGINAL: 'naves-videos-original-v1', // vídeos em resolução original (só notebook/PC, guardados sob demanda)
@@ -172,7 +181,7 @@
       './', 'index.html', 'manual.html', 'manifest.webmanifest', 'config.js', 'icons/icon-48.png', 'icons/icon-72.png', 'icons/icon-96.png', 'icons/icon-128.png', 'icons/icon-144.png',
       'icons/icon-192.png', 'icons/icon-256.png', 'icons/icon-384.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
       'icons/apple-touch-icon.png', 'icons/planeta-carregando.png', 'src/imagem/Favicon.ico',
-      'src/main.js', 'src/qa.js', 'src/comum/intencoes.js', 'src/comum/modos.js', 'src/pwa/selecao.js',
+      'src/main.js', 'src/qa.js', 'src/comum/intencoes.js', 'src/comum/modos.js', 'src/comum/ajuda.js', 'src/visual/ajuda.js', 'src/pwa/selecao.js',
       'src/estado/maquina.js', 'src/estado/navegador.js', 'src/video/player.js',
       'src/visual/particulas.js', 'src/visual/shaders.js',
       'src/voz/voz.js', 'src/voz/normalizador.js', 'src/voz/captura.worklet.js',
@@ -197,7 +206,7 @@
   };
 
   // "Congela" o objeto: nenhum outro arquivo consegue alterar a configuração por engano enquanto o app roda.
-  Object.freeze(CONFIG.VIDEO.PULAR_INICIO); Object.freeze(CONFIG.VIDEO); Object.freeze(CONFIG.VOZ.VAD); Object.freeze(CONFIG.VOZ.ORT); Object.freeze(CONFIG.VOZ); Object.freeze(CONFIG.PARTICULAS);
+  Object.freeze(CONFIG.VIDEO.PULAR_INICIO); Object.freeze(CONFIG.VIDEO); Object.freeze(CONFIG.VOZ.VAD); Object.freeze(CONFIG.VOZ.ORT); Object.freeze(CONFIG.VOZ); Object.freeze(CONFIG.PARTICULAS); Object.freeze(CONFIG.AJUDA);
   Object.freeze(CONFIG.HOLOGRAMA.MARGEM); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.SEM_VINHETA); Object.freeze(CONFIG.HOLOGRAMA.VINHETA.NAVES); Object.freeze(CONFIG.HOLOGRAMA.VINHETA); Object.freeze(CONFIG.HOLOGRAMA); Object.freeze(CONFIG.TRILHA);
   for (const m of Object.values(CONFIG.MODOS)) Object.freeze(m); Object.freeze(CONFIG.MODOS);
   Object.freeze(CONFIG.CACHE_VERSOES); Object.freeze(CONFIG.QUIOSQUE);

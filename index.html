@@ -7,7 +7,7 @@
   - <style>: todo o visual. As variáveis --girar, --espelho-x, --escala etc. são preenchidas pelo
     src/main.js a partir do config.js (HOLOGRAMA).
   - <body>: canvas da margem, o "palco" com as duas camadas de vídeo, a vinheta e o canvas das
-    partículas, a tela de escolha do modo (3 botões + Manual + GitHub), a tela preta com o anel azul
+    partículas, o texto fixo "Dúvidas? fale nave ajuda", a tela branca de ajuda, a tela de escolha do modo (3 botões + Manual + GitHub), a tela preta com o anel azul
     e a tela de carregamento com o planeta.
   - No fim carrega, nesta ordem: config.js, a biblioteca do Vosk e o src/main.js (que liga tudo).
   NA OFICINA: o texto da miniatura (og:title, og:description) e o endereço do site ficam aqui.
@@ -92,6 +92,17 @@
   /* partículas da transição: cobrem o palco todo (vão até a moldura), fundo transparente */
   #particulas { position: absolute; inset: 0; width: 100%; height: 100%; display: none;
                 z-index: 3; pointer-events: none; }
+
+  /* tela de ajuda ("nave ajuda"): canvas branco com os comandos; fecha explodindo em partículas (src/visual/ajuda.js) */
+  #ajuda { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 5; pointer-events: none; }
+  /* texto fixo num canto: sempre visível durante o uso (aparece quando a voz fica pronta) */
+  #dica { position: absolute; right: max(1.6cqmin, 10px); bottom: max(1.6cqmin, 10px); z-index: 4; display: none;
+          padding: .45em .9em; border-radius: 999px; background: rgba(0, 0, 0, .72);
+          border: 1px solid rgba(0, 220, 255, .55); box-shadow: 0 0 1.4em rgba(0, 200, 255, .25);
+          color: #fff; font: 600 clamp(13px, 3.1cqmin, 26px)/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+          letter-spacing: .01em; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  #dica b { color: #6fe7ff; font-weight: 800; }
+  #dica.on { display: block; }
 
   /* tela de toque sem texto: anel pulsante; o arco externo mostra o progresso do download offline */
   #start { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center;
@@ -206,6 +217,10 @@
   </div>
   <!-- partículas da transição ao sair de uma nave (src/visual/particulas.js, WebGL) -->
   <canvas id="particulas"></canvas>
+  <!-- texto fixo no canto: Dúvidas? fale "nave ajuda" -->
+  <div id="dica">Dúvidas? fale <b>"nave ajuda"</b></div>
+  <!-- tela branca de ajuda com os comandos de voz do modo (src/visual/ajuda.js) -->
+  <canvas id="ajuda" aria-label="Comandos de voz"></canvas>
 </div>
 <!-- tela inicial sem texto: anel azul pulsando; o anel externo mostra o download offline.
      Depois do toque vira a tela de carregamento: planeta + órbita + arco de progresso da voz. -->

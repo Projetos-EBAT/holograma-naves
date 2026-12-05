@@ -15,8 +15,9 @@ const CONFIG = createRequire(import.meta.url)('../config.js');
 const I = criarIntencoes(CONFIG.TOTAL_NAVES);
 const pad = n => String(n).padStart(2, '0');
 
-test('intenções: 32 naves + nave mapa + nave planeta + nave sair (sem nave zero)', () => {
-  assert.equal(I.size, CONFIG.TOTAL_NAVES + 3);
+test('intenções: 32 naves + nave mapa + nave planeta + nave sair + nave ajuda (sem nave zero)', () => {
+  assert.equal(I.size, CONFIG.TOTAL_NAVES + 4);
+  assert.equal(I.get('nave ajuda'), 'ajuda');
   assert.equal(I.get('mapa'), undefined);                  // só "nave mapa"
   assert.equal(I.get('nave sair'), 'sair');
   assert.equal(I.get('nave planeta'), 'reiniciar');
@@ -34,7 +35,7 @@ test('intenções: 32 naves + nave mapa + nave planeta + nave sair (sem nave zer
 test('gramática do Vosk: grafias do modelo, variantes e [unk]', () => {
   const g = gramaticaVosk(I);
   for (const f of ['nave três decola', 'nave vinte e três decola', 'nave catorze decola', 'nave quatorze decola', 'nave dezasseis decola',
-    'nave dezassete decola', 'nave dezanove decola', 'nave mapa', 'nave planeta', '[unk]'])
+    'nave dezassete decola', 'nave dezanove decola', 'nave mapa', 'nave planeta', 'nave ajuda', '[unk]'])
     assert.ok(g.includes(f), f);
   assert.ok(!g.includes('nave tres decola'), 'Vosk deve receber "três" com acento');
   for (const f of ['iniciar', 'início', 'voltar', 'nave noventa e nove', 'mapa']) assert.ok(!g.includes(f), f);
@@ -102,6 +103,9 @@ const CASOS = [
   ['nave zero', null], ['Nave 0', null], ['nave 00', null], ['nove zero', null], ['nave zero decola', null],   // "nave zero" retirado
   ['nave planeta', 'nave planeta'], ['Nave planeta.', 'nave planeta'], ['[unk] nave planeta', 'nave planeta'],
   ['nave noventa e nove', null], ['Nave 99.', null], ['planeta', null],
+  // ajuda
+  ['nave ajuda', 'nave ajuda'], ['Nave ajuda.', 'nave ajuda'], ['[unk] nave ajuda', 'nave ajuda'], ['nove ajuda', 'nave ajuda'],
+  ['nave ajuda por favor', 'nave ajuda'], ['ajuda', null], ['nave ajudas', 'nave ajuda'],
   ['iniciar', null], ['início', null], ['voltar', null], ['nave noventa', null], ['nave 98', null],
   // preenchimento antes e depois
   ['a nave cinco decola', 'nave cinco decola'], ['quero a nave seis decola', 'nave seis decola'], ['vamos pra nave sete decola', 'nave sete decola'],

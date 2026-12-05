@@ -54,6 +54,8 @@ Se o ícone continuar errado, use o Chrome em pacote `.deb` (as versões Flatpak
   que se completa enquanto o reconhecimento de voz carrega. Espere essa tela sumir sozinha (alguns segundos,
   mais em celulares mais simples) e só então fale o primeiro comando: a partir daí ele é entendido de primeira.
 - Para **fechar o app** sem tocar no celular, fale **"nave sair"**.
+- Esqueceu os comandos? Fale **"nave ajuda"**: abre uma tela branca com os comandos de voz do modo em uso. O texto
+  *Dúvidas? fale "nave ajuda"* fica sempre num canto da tela.
 - Coloque o celular **de tela para baixo** no topo da caixa, com o acetato inclinado a 45° por baixo dele, e fale
   os comandos. A tela fica travada deitada (não gira sozinha) e a imagem já sai espelhada para o reflexo ler certo.
 - Posição: o **topo da imagem** (o lado de cima do vídeo) fica virado para o **fundo** da caixa, longe de quem assiste.
@@ -65,7 +67,7 @@ Se o ícone continuar errado, use o Chrome em pacote `.deb` (as versões Flatpak
 **Como falar**
 - Para ir a uma nave, fale **"nave"**, o **número por extenso** e **"decola"**, num tom normal, perto do celular. Exemplo: *"nave vinte e cinco decola"*.
 - O **"decola"** fecha o comando: o app só vai para a nave depois de ouvir a frase inteira. Assim "nave vinte e cinco" nunca vira "nave cinco" no meio da fala. Sem o "decola", o comando de nave é ignorado.
-- Os comandos gerais (**"nave mapa"**, **"nave planeta"**, **"nave sair"**) não levam "decola".
+- Os comandos gerais (**"nave mapa"**, **"nave planeta"**, **"nave ajuda"**, **"nave sair"**) não levam "decola".
 - Pode falar **a qualquer momento**, inclusive durante um vídeo, um voo de volta ou uma transição: o app reage na hora, cortando o vídeo que está passando e seguindo para o novo destino. (Só o "nave planeta" dito no meio do voo de volta de uma nave espera esse voo terminar.)
 - Os voos de volta (`nave-NN-v.mp4` e `iniciar-v.mp4`) tocam 60% mais rápido, porque são só o caminho até o próximo lugar (`VIDEO.VELOCIDADE_RETORNO`).
 - Repetir o mesmo comando enquanto o app já está indo para lá não reinicia nada.
@@ -79,6 +81,7 @@ Se o ícone continuar errado, use o Chrome em pacote `.deb` (as versões Flatpak
 | Fale | O que acontece |
 |---|---|
 | "nave mapa" | Na tela inicial, **inicia**: toca a abertura com o planeta (`iniciar.mp4`) e, com um fade, entra no mapa, onde fica esperando. Depois, mostra o **mapa** com todas as naves (`mapa.mp4`). No planeta, entra com um fade. Dentro de uma nave, a nave se desfaz em partículas, o vídeo de retorno (`nave-NN-v.mp4`) se forma com as partículas voltando e o mapa entra com um fade |
+| "nave ajuda" | **Mostra a tela de ajuda**: uma tela branca com a lista dos comandos de voz do modo em uso (no Holograma Celular, sem as naves). Com ela aberta, qualquer outro comando fecha a tela, que explode em partículas por toda a tela, e em seguida o comando é executado. Vale nos 3 modos e de qualquer tela. O texto *Dúvidas? fale "nave ajuda"* fica sempre num canto da tela |
 | "nave sair" | **Fecha o aplicativo**: desliga microfone, música e vídeos e fecha a janela. Se o navegador não deixar fechar (por exemplo, aberto numa aba comum do Chrome em vez do ícone instalado), a tela fica preta; um toque nela abre o app de novo, do começo |
 | "nave planeta" | **Recomeça a viagem**. No mapa: vai direto (sem partículas) para `iniciar-v.mp4`, com um fade para o planeta (`iniciar.mp4`) e, como no início, outro fade para o mapa, onde fica esperando. Numa nave: a nave se desfaz em partículas, o retorno dela se forma com as partículas voltando e segue para `iniciar-v.mp4`, o planeta e o mapa. (Substituiu o antigo "nave noventa e nove", que se confundia com "nave nove".) |
 
@@ -260,6 +263,8 @@ microfone
 | `src/video/player.js` | duas camadas de vídeo, fade e bordas | (raramente) |
 | `src/visual/particulas.js` e `shaders.js` | o efeito do vídeo virando partículas | avançado: forma e movimento |
 | `src/visual/margem.js` | partículas decorativas na margem | (pelo `config.js`) |
+| `src/comum/ajuda.js` | textos da tela de ajuda ("nave ajuda") de cada modo | mudar o que a ajuda diz |
+| `src/visual/ajuda.js` | desenha a tela branca de ajuda e a explosão de partículas que a fecha | (tempo e quantidade em `config.js → AJUDA`) |
 | `src/pwa/quiosque.js` | microfone, tela cheia, tela travada, tela de carregamento, "nave sair", vigia | (raramente) |
 | `src/pwa/cache.js` e `sw.js` | modo offline | (só a versão do cache) |
 | `tests/` | testes automáticos (`node --test`) | atualizar quando mudar uma regra |
