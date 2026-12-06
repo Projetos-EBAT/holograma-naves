@@ -1,7 +1,7 @@
 # Licença — CC BY-NC-SA 4.0
 
 ```
-Copyright (c) 2026 Marina Micas Jardim | marinamicas
+Copyright (c) 2026 Marina Micas Jardim | marinamicas e Iara Magalhães B. Bartalini
 
 Repositório original: https://github.com/Projetos-EBAT/holograma-naves
 

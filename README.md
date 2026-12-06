@@ -388,12 +388,12 @@ Tivemos muita sintonia no desenvolvimento. 💙
 
 ## Licença
 
-Copyright © 2026 Marina Micas Jardim | marinamicas
+Copyright © 2026 Marina Micas Jardim | marinamicas e Iara Magalhães B. Bartalini
 
 Este projeto está licenciado sob a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
 
 - ✅ **Compartilhar e adaptar:** você pode copiar, redistribuir e criar modificações a partir deste código.
-- 📌 **Dar os devidos créditos:** atribua a autoria a Marina Micas Jardim | marinamicas, indique se houve alterações e inclua um link para https://github.com/Projetos-EBAT/holograma-naves.
+- 📌 **Dar os devidos créditos:** atribua a autoria a Marina Micas Jardim | marinamicas e Iara Magalhães B. Bartalini, indique se houve alterações e inclua um link para https://github.com/Projetos-EBAT/holograma-naves.
 - 🚫 **Uso não comercial:** não é permitido usar este material ou suas modificações para fins comerciais.
 - 🔄 **Compartilha igual:** modificações devem ser distribuídas sob esta mesma licença.
 
