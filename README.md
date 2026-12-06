@@ -1,3 +1,5 @@
+![Holograma Naves do Conhecimento](src/imagem//thumbnail.png)
+
 # Holograma Naves do Conhecimento
 
 [![Licença: CC BY-NC-SA 4.0](licenca-cc-by-nc-sa-4.0.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
