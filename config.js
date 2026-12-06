@@ -160,7 +160,7 @@
     // Nomes das "gavetas" onde o celular guarda os arquivos para funcionar offline.
     // Mudou o app? Aumente APP. Trocou modelo de voz ou trilha? Aumente MODELOS. Trocou vídeos? Aumente VIDEOS.
     CACHE_VERSOES: {                       // trocar só a versão do que mudou
-      APP: 'naves-app-v34',
+      APP: 'naves-app-v35',
       MODELOS: 'naves-modelos-v1',
       VIDEOS: 'naves-videos-v2',           // v2: vídeos em 720p, mais leves (troque ao substituir vídeos)
       VIDEOS_ORIGINAL: 'naves-videos-original-v1', // vídeos em resolução original (só notebook/PC, guardados sob demanda)
@@ -180,7 +180,7 @@
     APP: [
       './', 'index.html', 'manual.html', 'manifest.webmanifest', 'config.js', 'icons/icon-48.png', 'icons/icon-72.png', 'icons/icon-96.png', 'icons/icon-128.png', 'icons/icon-144.png',
       'icons/icon-192.png', 'icons/icon-256.png', 'icons/icon-384.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-      'icons/apple-touch-icon.png', 'icons/planeta-carregando.png', 'src/imagem/Favicon.ico',
+      'icons/apple-touch-icon.png', 'icons/planeta-carregando.png', 'licenca-cc-by-nc-sa-4.0.svg', 'src/imagem/Favicon.ico',
       'src/main.js', 'src/qa.js', 'src/comum/intencoes.js', 'src/comum/modos.js', 'src/comum/ajuda.js', 'src/visual/ajuda.js', 'src/pwa/selecao.js',
       'src/estado/maquina.js', 'src/estado/navegador.js', 'src/video/player.js',
       'src/visual/particulas.js', 'src/visual/shaders.js',

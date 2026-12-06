@@ -5,7 +5,7 @@ PWA mobile-first, 100% offline, para quiosque Android com projeção holográfic
 Responda e documente em **português do Brasil**.
 
 ## Regras invioláveis
-1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`. Exceções pedidas pela usuária (2026-12-04): a tela inicial de escolha do modo (`#modos`, 3 botões + Manual + GitHub) e a página `manual.html`; (2026-12-05) a tela branca de ajuda ("nave ajuda", `#ajuda`) e o texto fixo no canto *Dúvidas? fale "nave ajuda"* (`#dica`).
+1. **Sem textos, menus ou botões visíveis** na interface. Fundo sempre `#000000`. Exceções pedidas pela usuária (2026-12-04): a tela inicial de escolha do modo (`#modos`, 3 botões + Manual + GitHub; em 2026-12-06 também o rodapé com créditos e o badge da licença CC BY-NC-SA 4.0) e a página `manual.html`; (2026-12-05) a tela branca de ajuda ("nave ajuda", `#ajuda`) e o texto fixo no canto *Dúvidas? fale "nave ajuda"* (`#dica`).
 2. **Zero rede em runtime**: nada de CDN, fontes externas ou APIs. Todo asset fica em `lib/`, `model/`, `videos/` e entra no cache do `sw.js`.
 3. Nunca editar `videos/*.mp4`, `model/*` ou `lib/vosk.js` sem autorização da usuária (em 2026-12-01 ela autorizou converter os vídeos para 720p; ao trocar vídeos, aumentar `CACHE_VERSOES.VIDEOS`). Arquivos sem uso saem do repositório (o histórico fica no git).
 4. Contratos entre módulos (seção 2.4 de `01_ENTREGA_OPUS_ARQUITETURA.md`) só mudam com o `arquiteto-revisor`.
